@@ -2,9 +2,9 @@
 // @name            Tradesea CRT · Candle Range Theory
 // @name:es         Tradesea CRT · Candle Range Theory
 // @namespace       https://github.com/xavieraijon/aijon-labs
-// @version         1.6.0
-// @description     Draws Candle Range Theory (CRT) setups as Horizontal Rays on Tradesea charts, on whatever timeframe each chart shows (2D, 10H, 33D…), plus any extra timeframes you add.
-// @description:es  Dibuja los setups de Candle Range Theory (CRT) como Horizontal Rays en los gráficos de Tradesea, en la temporalidad que tenga cada gráfico (2D, 10H, 33D…), más las temporalidades extra que añadas.
+// @version         1.7.0
+// @description     Draws Candle Range Theory (CRT) setups as Horizontal Rays on Tradesea charts, on whatever timeframe each chart shows (2D, 10H, 33D…), plus PDH/PDL and NDOG/NWOG opening gaps.
+// @description:es  Dibuja los setups de Candle Range Theory (CRT) como Horizontal Rays en los gráficos de Tradesea, en la temporalidad que tenga cada gráfico (2D, 10H, 33D…), además del PDH/PDL y los gaps de apertura NDOG/NWOG.
 // @author          AijonLabs
 // @license         MIT
 // @icon            data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMyOTYyRkYiLz48bGluZSB4MT0iOCIgeTE9IjE4IiB4Mj0iNTYiIHkyPSIxOCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1kYXNoYXJyYXk9IjUgMyIvPjxsaW5lIHgxPSI4IiB5MT0iNDYiIHgyPSI1NiIgeTI9IjQ2IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWRhc2hhcnJheT0iNSAzIi8+PGxpbmUgeDE9IjMyIiB5MT0iOSIgeDI9IjMyIiB5Mj0iNTUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cmVjdCB4PSIyNCIgeT0iMjMiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxOCIgcng9IjIiIGZpbGw9IiNmZmYiLz48L3N2Zz4K
@@ -62,7 +62,7 @@
   // multi-day chart candle has closed): history on start, then a small refresh window.
   const BASES = {
     '15': { countBack: 960, days: 10,   refreshDays: 2,  minRefreshSec: 25 },
-    '60': { countBack: 720, days: 30,   refreshDays: 3,  minRefreshSec: 25 },
+    '60': { countBack: 1200, days: 50,  refreshDays: 3,  minRefreshSec: 25 }, // ~10 weeks: enough for the NWOG
     '1D': { countBack: 800, days: 1200, refreshDays: 10, minRefreshSec: 60 },
     '1W': { countBack: 150, days: 1100, refreshDays: 30, minRefreshSec: 60 },
   };
@@ -81,6 +81,12 @@
   const makeLabel = (tf, side, dir) => `${tf} ${side} (${dir === 'bull' ? 'Bullish' : 'Bearish'})`;
   const TEXT_COLOR = { bull: '#089981', bear: '#F23645' }; // label green / red; the line keeps its timeframe colour
 
+  // Levels (PDH/PDL rays and NDOG/NWOG boxes) carry an invisible marker at the end of their text, so the
+  // script only ever removes its own drawings, never a "PDH" line drawn by hand.
+  const MARK = '\u200B';
+  const PD_COLOR = '#E65100';
+  const GAP_STYLE = { fill: '#FFEB3B', border: '#F9A825', text: '#9E7C00', transparency: 75 };
+
   /* ───────────────────────── i18n ───────────────────────── */
   const STRINGS = {
     en: {
@@ -92,6 +98,7 @@
       secShow: 'Show', showActive: 'Active (C2 closed)', showForming: 'Forming (C2 still open)', showMid: '50% level',
       secValid: 'Validity', invClose: 'Invalidate when a candle closes outside the range',
       maxAge: 'Max. age', bars: 'bars', resetPos: 'Reset position', resetAll: 'Restore defaults',
+      secLevels: 'Levels', pd: 'PDH / PDL (previous day)', ndog: 'NDOG · last', nwog: 'NWOG · last',
     },
     es: {
       waiting: 'Esperando al gráfico…', error: 'Error', tooltip: 'Candle Range Theory en la temporalidad del gráfico',
@@ -102,9 +109,10 @@
       secShow: 'Mostrar', showActive: 'Activos (C2 cerrada)', showForming: 'En formación (C2 abierta)', showMid: 'Nivel 50 %',
       secValid: 'Validez', invClose: 'Invalidar si una vela cierra fuera del rango',
       maxAge: 'Antigüedad máx.', bars: 'velas', resetPos: 'Restablecer posición', resetAll: 'Valores por defecto',
+      secLevels: 'Niveles', pd: 'PDH / PDL (día anterior)', ndog: 'NDOG · últimos', nwog: 'NWOG · últimos',
     },
   };
-  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '1.6.0';
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '1.7.0';
   const T = STRINGS[(navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'];
 
   /* ───────────────────────── Settings (persisted) ───────────────────────── */
@@ -119,6 +127,11 @@
     showMid: false,           // 50% of C1's range
     invalidateOnClose: true,  // invalid once a later candle closes outside C1 on the swept side
     maxAgeBars: 30,           // ignore setups whose C2 is older than N bars of its timeframe
+    showPD: true,             // previous day high / low (CME session 18:00–17:00 New York)
+    showNDOG: true,           // new day opening gaps
+    ndogCount: 3,
+    showNWOG: true,           // new week opening gaps
+    nwogCount: 2,
     pos: null,                // { left, top } of the badge
   };
   function loadSettings() {
@@ -361,6 +374,51 @@
     return out;
   }
 
+  /* ───────────────────────── Levels: PDH/PDL and opening gaps ───────────────────────── */
+  // Previous CME trading day (18:00–17:00 New York): the latest daily candle that has already closed.
+  function previousDay(daily) {
+    const now = Date.now();
+    for (let i = daily.length - 1; i >= 0; i--) {
+      if (now >= daily[i].time + 16 * H) return { s: daily[i].time - 7 * H, high: daily[i].high, low: daily[i].low };
+    }
+    return null;
+  }
+
+  // Opening gaps, from 1H candles: the gap between the close before a session break (17:00 New York,
+  // or earlier on short days) and the open of the next session (18:00). A break longer than a day
+  // (the weekend) is a New Week Opening Gap; the others are New Day Opening Gaps.
+  function openingGaps(hourly) {
+    const out = [];
+    for (let i = 1; i < hourly.length; i++) {
+      const a = hourly[i - 1], b = hourly[i];
+      if (b.time - a.time <= H) continue;                             // no break between them
+      if (nyParts(b.time).h !== CFG.sessionStartHourNY) continue;     // a halt, not a new session
+      const top = Math.max(a.close, b.open), bottom = Math.min(a.close, b.open);
+      if (top <= bottom) continue;                                    // opened at the same price: no gap
+      out.push({ kind: b.time - a.time > DAY ? 'NWOG' : 'NDOG', s: a.time + H, e: b.time, top, bottom });
+    }
+    return out;
+  }
+
+  async function levelsFor(df, ticker, runCache) {
+    const out = [];
+    if (S.showPD) {
+      const pd = previousDay(await loadBase(df, ticker, '1D', runCache));
+      if (pd) {
+        out.push({ type: 'ray', label: 'PDH', s: pd.s, price: pd.high });
+        out.push({ type: 'ray', label: 'PDL', s: pd.s, price: pd.low });
+      }
+    }
+    if (S.showNDOG || S.showNWOG) {
+      const gaps = openingGaps(await loadBase(df, ticker, '60', runCache));
+      for (const [kind, on, count] of [['NDOG', S.showNDOG, S.ndogCount], ['NWOG', S.showNWOG, S.nwogCount]]) {
+        if (!on) continue;
+        for (const g of gaps.filter((x) => x.kind === kind).slice(-count)) out.push({ type: 'box', label: kind, ...g });
+      }
+    }
+    return out;
+  }
+
   /* ───────────────────────── Drawing ───────────────────────── */
   // Where a ray starts: on intraday charts, the real start of C1. On D/W/M (and 2D, 33D…) charts the
   // chart places drawings by trade date, so the ray goes at midday of C1's trade date (a session that
@@ -372,10 +430,11 @@
   }
 
   function isOurShape(chart, s) {
-    if (s.name !== 'horizontal_ray') return false;
+    if (s.name !== 'horizontal_ray' && s.name !== 'rectangle') return false;
     try {
       const txt = chart.getShapeById(s.id).getProperties().text || '';
-      return LABEL_RE.test(txt) || txt.startsWith(CFG.legacyPrefix);
+      if (txt.endsWith(MARK)) return true;
+      return s.name === 'horizontal_ray' && (LABEL_RE.test(txt) || txt.startsWith(CFG.legacyPrefix));
     } catch (e) { return false; }
   }
 
@@ -385,9 +444,10 @@
     for (const s of shapes) if (isOurShape(chart, s)) { try { chart.removeEntity(s.id); } catch (e) { /* already gone */ } }
   }
 
-  async function drawChart(chart, idx, items, ticker, resolution) {
+  async function drawChart(chart, idx, items, levels, ticker, resolution) {
     const periodChart = /^\d*[DWM]$/i.test(String(resolution));
-    const sig = [ticker, resolution, S.showMid, JSON.stringify(items.map((i) => [i.tf, i.dir, i.forming, i.s, i.high, i.low]))].join('|');
+    const sig = [ticker, resolution, S.showMid, JSON.stringify(items.map((i) => [i.tf, i.dir, i.forming, i.s, i.high, i.low])),
+      JSON.stringify(levels.map((l) => [l.label, l.s, l.price, l.top, l.bottom]))].join('|');
     const prev = state.drawn.get(idx);
     if (prev && prev.sig === sig) {
       let existing = new Set();
@@ -413,6 +473,34 @@
           if (id) ids.push(id);
         } catch (e) { /* skip a failed ray */ }
       }
+    }
+    for (const lv of levels) {
+      try {
+        let id;
+        if (lv.type === 'ray') {
+          id = await chart.createShape({ time: shapeTime(lv, periodChart), price: lv.price }, {
+            shape: 'horizontal_ray',
+            text: lv.label + MARK,
+            overrides: {
+              showLabel: true, textcolor: PD_COLOR, linecolor: PD_COLOR, linewidth: 1, linestyle: 0,
+              horzLabelsAlign: 'right', vertLabelsAlign: lv.label === 'PDL' ? 'bottom' : 'top', fontsize: 11, bold: true,
+            },
+          });
+        } else {
+          const t1 = shapeTime(lv, periodChart);
+          const t2 = Math.max(shapeTime({ s: lv.e }, periodChart), t1 + 60);
+          id = await chart.createMultipointShape([{ time: t1, price: lv.top }, { time: t2, price: lv.bottom }], {
+            shape: 'rectangle',
+            text: lv.label + MARK,
+            overrides: {
+              color: GAP_STYLE.border, backgroundColor: GAP_STYLE.fill, fillBackground: true,
+              transparency: GAP_STYLE.transparency, linewidth: 1, extendRight: true,
+              showLabel: true, textColor: GAP_STYLE.text, fontSize: 11, horzLabelsAlign: 'right', vertLabelsAlign: 'middle',
+            },
+          });
+        }
+        if (id) ids.push(id);
+      } catch (e) { /* skip a failed level */ }
     }
     state.drawn.set(idx, { sig, ids });
   }
@@ -445,7 +533,9 @@
           const base = await loadBase(tv.df, ticker, tf.base, runCache);
           items.push(...detect(buildBars(tf, base), tf.label, tf.color, false));
         }
-        await drawChart(chart, i, items, ticker, resolution);
+        // 3) levels: PDH/PDL and NDOG/NWOG
+        const levels = await levelsFor(tv.df, ticker, runCache);
+        await drawChart(chart, i, items, levels, ticker, resolution);
         total += items.length;
       }
       state.chartTfs = [...new Set(chartTfs)];
@@ -507,6 +597,10 @@
       input[type=number] { width: 56px; padding: 2px 4px; font: inherit; border: 1px solid #ccc; border-radius: 4px; }
       .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #eee; }
       .brand { margin-top: 6px; font-size: 10px; color: #aaa; text-align: right; }
+      .gapsw { width: 12px; height: 10px; border-radius: 2px; display: inline-block; flex: none;
+        background: rgba(255,235,59,.45); border: 1px solid #F9A825; }
+      .pdsw { width: 12px; height: 0; border-top: 2px solid #E65100; display: inline-block; flex: none; }
+      input.ndogCount, input.nwogCount { width: 44px; }
     </style>
     <div class="badge" role="toolbar" aria-label="CRT">
       <span class="handle" title="${T.drag}"><span class="dot"></span><span class="label"></span></span>
@@ -531,6 +625,12 @@
         <label><input type="checkbox" class="showActive"> ${T.showActive}</label>
         <label><input type="checkbox" class="showForming"> ${T.showForming}</label>
         <label><input type="checkbox" class="showMid"> ${T.showMid}</label>
+      </div>
+      <div class="sec">
+        <div class="sec-title">${T.secLevels}</div>
+        <label><input type="checkbox" class="showPD"> <span class="pdsw"></span>${T.pd}</label>
+        <label><input type="checkbox" class="showNDOG"> <span class="gapsw"></span>${T.ndog} <input type="number" class="ndogCount" min="1" max="20"></label>
+        <label><input type="checkbox" class="showNWOG"> <span class="gapsw"></span>${T.nwog} <input type="number" class="nwogCount" min="1" max="8"></label>
       </div>
       <div class="sec">
         <div class="sec-title">${T.secValid}</div>
@@ -566,6 +666,11 @@
     $('.showMid').checked = S.showMid;
     $('.invClose').checked = S.invalidateOnClose;
     $('.maxAge').value = S.maxAgeBars;
+    $('.showPD').checked = S.showPD;
+    $('.showNDOG').checked = S.showNDOG;
+    $('.showNWOG').checked = S.showNWOG;
+    $('.ndogCount').value = S.ndogCount;
+    $('.nwogCount').value = S.nwogCount;
   }
 
   function renderBadge() {
@@ -599,6 +704,17 @@
   $('.invClose').addEventListener('change', (e) => { S.invalidateOnClose = e.target.checked; applyChange(); });
   $('.maxAge').addEventListener('change', (e) => {
     S.maxAgeBars = Math.max(1, Math.min(200, parseInt(e.target.value, 10) || DEFAULTS.maxAgeBars));
+    applyChange();
+  });
+  $('.showPD').addEventListener('change', (e) => { S.showPD = e.target.checked; applyChange(); });
+  $('.showNDOG').addEventListener('change', (e) => { S.showNDOG = e.target.checked; applyChange(); });
+  $('.showNWOG').addEventListener('change', (e) => { S.showNWOG = e.target.checked; applyChange(); });
+  $('.ndogCount').addEventListener('change', (e) => {
+    S.ndogCount = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || DEFAULTS.ndogCount));
+    applyChange();
+  });
+  $('.nwogCount').addEventListener('change', (e) => {
+    S.nwogCount = Math.max(1, Math.min(8, parseInt(e.target.value, 10) || DEFAULTS.nwogCount));
     applyChange();
   });
   $('.resetPos').addEventListener('click', () => { S.pos = null; saveSettings(); placeBadge(); placePanel(); });

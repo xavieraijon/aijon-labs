@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="versión" src="https://img.shields.io/badge/versión-1.6.0-2962FF">
+  <img alt="versión" src="https://img.shields.io/badge/versión-1.7.0-2962FF">
   <img alt="licencia" src="https://img.shields.io/badge/licencia-MIT-089981">
   <img alt="Tampermonkey" src="https://img.shields.io/badge/Tampermonkey-compatible-00485B">
   <img alt="Violentmonkey" src="https://img.shields.io/badge/Violentmonkey-compatible-1E88E5">
@@ -32,6 +32,7 @@ Tradesea no permite añadir indicadores propios. **Tradesea CRT** añade el que 
 - **Temporalidades extra, si las quieres**: añade encima los rangos de 15m a M (por ejemplo, los de 4H y D mientras miras 15m) con un selector *Desde … hasta …*. Por defecto, ninguna.
 - **En tiempo real**: recalcula cada 15 segundos y al instante cuando cambias de símbolo o de temporalidad.
 - **Se limpia solo**: los setups completados o invalidados desaparecen sin que hagas nada.
+- **Niveles clave**: máximo y mínimo del día anterior (**PDH / PDL**) y los gaps de apertura **NDOG / NWOG** como cajas amarillas, cada uno con su propio interruptor.
 - **Visual claro**: un color de línea por temporalidad, etiqueta en verde (alcista) o rojo (bajista) y línea discontinua mientras la C2 sigue abierta.
 - **Interfaz ligera**: una pastilla que puedes arrastrar, con panel de ajustes en español o inglés según el idioma del navegador.
 - **Privado**: sin peticiones externas, sin rastreo y sin órdenes. Todo se ejecuta en tu navegador.
@@ -100,6 +101,16 @@ Cada setup dibuja dos rayos que empiezan en la vela C1: su **High** y su **Low**
 
 La temporalidad del propio gráfico usa el color de la lista si está en ella, y azul índigo si no (2D, 10H, 33D…).
 
+### Niveles
+
+| Nivel | Cómo se ve | Qué es |
+|---|---|---|
+| **PDH / PDL** | Rayos naranjas desde el inicio del día anterior | Máximo y mínimo del día de mercado anterior de CME (de 18:00 a 17:00 hora de Nueva York, el mismo día que la vela diaria de Tradesea). Se actualizan al empezar el día nuevo. |
+| **NDOG** | Caja amarilla transparente, extendida a la derecha | *New Day Opening Gap*: del cierre antes de la pausa diaria (17:00 hora de Nueva York) a la apertura de la sesión siguiente (18:00). |
+| **NWOG** | Caja amarilla transparente, extendida a la derecha | *New Week Opening Gap*: del cierre del viernes (17:00 hora de Nueva York) a la apertura del domingo (18:00). |
+
+Se omiten los gaps en los que el mercado abrió al mismo precio al que cerró. Tus propios dibujos nunca se tocan, aunque los llames "PDH" o "NDOG": el script marca los suyos con un carácter invisible.
+
 ### Ajustes
 
 | Ajuste | Por defecto | Descripción |
@@ -111,6 +122,9 @@ La temporalidad del propio gráfico usa el color de la lista si está en ella, y
 | Nivel 50 % | No | Añade un rayo punteado en la mitad de C1, el primer objetivo habitual |
 | Invalidar si una vela cierra fuera del rango | Sí | Elimina el setup cuando una vela posterior cierra fuera de C1 por el lado barrido |
 | Antigüedad máx. | 30 velas | Ignora setups cuya C2 tenga más velas de antigüedad que este valor, en cada temporalidad |
+| PDH / PDL | Sí | Máximo y mínimo del día anterior |
+| NDOG · últimos | Sí · 3 | New Day Opening Gaps y cuántos de los últimos mostrar (1–20) |
+| NWOG · últimos | Sí · 2 | New Week Opening Gaps y cuántos de los últimos mostrar (1–8) |
 
 Los ajustes se guardan en el navegador y se mantienen al recargar.
 

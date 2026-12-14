@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-1.6.0-2962FF">
+  <img alt="version" src="https://img.shields.io/badge/version-1.7.0-2962FF">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-089981">
   <img alt="Tampermonkey" src="https://img.shields.io/badge/Tampermonkey-supported-00485B">
   <img alt="Violentmonkey" src="https://img.shields.io/badge/Violentmonkey-supported-1E88E5">
@@ -32,6 +32,7 @@ Tradesea does not let you add custom indicators. **Tradesea CRT** adds the one m
 - **Extra timeframes, if you want them**: add the ranges of 15m to M on top of the chart's own (for example 4H and D ranges while you look at 15m), with a *From … to …* selector. None by default.
 - **Live**: recalculates every 15 seconds and instantly when you change symbol or timeframe.
 - **Self-cleaning**: completed and invalidated setups disappear on their own.
+- **Key levels**: previous day high and low (**PDH / PDL**) and the opening gaps **NDOG / NWOG** as yellow boxes, each with its own switch.
 - **Clear visuals**: one line colour per timeframe; label in green (bullish) or red (bearish); dashed while C2 is still open.
 - **Lightweight UI**: a small draggable badge with a settings panel, in English or Spanish depending on your browser.
 - **Private**: no external requests, no tracking, no orders. Everything runs inside your browser.
@@ -100,6 +101,16 @@ Each setup draws two rays starting at the C1 candle: its **High** and its **Low*
 
 The chart's own timeframe uses the colour of the list when it is in it, and indigo-blue otherwise (2D, 10H, 33D…).
 
+### Levels
+
+| Level | How it looks | What it is |
+|---|---|---|
+| **PDH / PDL** | Orange rays from the start of the previous day | High and low of the previous CME trading day (18:00–17:00 New York, the same day as Tradesea's daily candle). They update when the new day starts. |
+| **NDOG** | Transparent yellow box, extended to the right | *New Day Opening Gap*: from the close before the daily break (17:00 New York) to the open of the next session (18:00). |
+| **NWOG** | Transparent yellow box, extended to the right | *New Week Opening Gap*: from Friday's close (17:00 New York) to Sunday's open (18:00). |
+
+Gaps where the market opened at the same price as it closed are skipped. Your own drawings are never touched, even if you label them "PDH" or "NDOG": the script marks its own with an invisible character.
+
 ### Settings
 
 | Setting | Default | Description |
@@ -111,6 +122,9 @@ The chart's own timeframe uses the colour of the list when it is in it, and indi
 | 50% level | Off | Adds a dotted ray at the middle of C1, the usual first target |
 | Invalidate when a candle closes outside the range | On | Removes a setup once a later candle closes beyond C1 on the swept side |
 | Max. age | 30 bars | Ignores setups whose C2 is older than this, per timeframe |
+| PDH / PDL | On | Previous day high and low |
+| NDOG · last | On · 3 | New Day Opening Gaps and how many of the latest to show (1–20) |
+| NWOG · last | On · 2 | New Week Opening Gaps and how many of the latest to show (1–8) |
 
 Settings are stored in your browser and survive reloads.
 
