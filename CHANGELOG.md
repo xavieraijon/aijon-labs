@@ -8,6 +8,23 @@ All notable changes to the plugins and userscripts of this repository. The forma
 
 Userscript for Tradesea (installed with Tampermonkey or Violentmonkey, not through Claude Code).
 
+### 1.9.0 — 2026-12-14
+
+#### Changed
+- Settings move to a full-height side panel (right edge, or left with ⇄) so the chart stays visible while you
+  adjust it. Folding sections that remember their state (CRT ranges, timeframes, appearance, PDH/PDL, opening
+  gaps, general), switches, a one-line explanation where an option needs one, and related controls grouped on
+  the same row (line styles side by side, a small table for NDOG/NWOG).
+- NDOG/NWOG boxes are more translucent (12 % by default) and have no border; NWOG uses amber to tell them apart.
+- The script's drawings no longer go into *Undo* nor into the saved layout.
+
+#### Added
+- Everything is customisable: line colour of each timeframe and of other chart timeframes, bullish/bearish label
+  colours, line style for confirmed ranges, ranges in progress and the midpoint, line width, text size, PDH/PDL
+  colour/style/width, NDOG and NWOG fill colour and opacity, gap label colour, and the recalculation interval.
+- *Lock drawings* (on by default): the rays and boxes cannot be moved by accident.
+- *Extend to the right* for gaps: when off, each NDOG covers its own day and each NWOG its own week.
+
 ### 1.8.0 — 2026-12-14
 
 #### Fixed

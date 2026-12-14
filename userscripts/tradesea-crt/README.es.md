@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="versión" src="https://img.shields.io/badge/versión-1.8.0-2962FF">
+  <img alt="versión" src="https://img.shields.io/badge/versión-1.9.0-2962FF">
   <img alt="licencia" src="https://img.shields.io/badge/licencia-MIT-089981">
   <img alt="Tampermonkey" src="https://img.shields.io/badge/Tampermonkey-compatible-00485B">
   <img alt="Violentmonkey" src="https://img.shields.io/badge/Violentmonkey-compatible-1E88E5">
@@ -30,7 +30,9 @@ Tradesea no permite añadir indicadores propios. **Tradesea CRT** añade el que 
 
 - **Siempre la temporalidad del gráfico**: 15m, 4H, 10H, D, 2D, 33D, 2W, 3M, incluso segundos. Sin seleccionar nada: cambias de temporalidad y los setups la siguen. En gráficos divididos, cada uno usa su propia temporalidad y su símbolo.
 - **Temporalidades extra, si las quieres**: añade encima los rangos de 15m a M (por ejemplo, los de 4H y D mientras miras 15m) con un selector *Desde … hasta …*. Por defecto, ninguna.
-- **En tiempo real**: recalcula cada 15 segundos y al instante cuando cambias de símbolo o de temporalidad.
+- **En tiempo real**: recalcula cada 15 segundos (configurable) y al instante cuando cambias de símbolo o de temporalidad.
+- **Totalmente configurable**: colores, estilos y grosores de línea, tamaño del texto, opacidad de los gaps, cuántos gaps, antigüedades y tiempos, desde un panel de ajustes en el que cada opción está explicada.
+- **Dibujos bloqueados**: los rayos y las cajas no se pueden mover sin querer, y no entran en *Deshacer* ni en tu layout guardado.
 - **Se limpia solo**: los setups completados o invalidados desaparecen sin que hagas nada.
 - **Niveles clave**: máximo y mínimo del día anterior (**PDH / PDL**) y los gaps de apertura **NDOG / NWOG** como cajas amarillas, cada uno con su propio interruptor.
 - **Visual claro**: un color de línea por temporalidad, etiqueta en verde (alcista) o rojo (bajista) y línea discontinua mientras la C2 sigue abierta.
@@ -106,28 +108,25 @@ La temporalidad del propio gráfico usa el color de la lista si está en ella, y
 | Nivel | Cómo se ve | Qué es |
 |---|---|---|
 | **PDH / PDL** | Rayos naranjas desde el inicio del día anterior | Máximo y mínimo del día de mercado anterior de CME (de 18:00 a 17:00 hora de Nueva York, el mismo día que la vela diaria de Tradesea). Se actualizan al empezar el día nuevo. |
-| **NDOG** | Caja amarilla transparente, extendida a la derecha | *New Day Opening Gap*: del cierre antes de la pausa diaria (17:00 hora de Nueva York) a la apertura de la sesión siguiente (18:00). |
-| **NWOG** | Caja amarilla transparente, extendida a la derecha | *New Week Opening Gap*: del cierre del viernes (17:00 hora de Nueva York) a la apertura del domingo (18:00). |
+| **NDOG** | Caja amarilla translúcida sin borde, extendida a la derecha | *New Day Opening Gap*: del cierre antes de la pausa diaria (17:00 hora de Nueva York) a la apertura de la sesión siguiente (18:00). |
+| **NWOG** | Caja ámbar translúcida sin borde, extendida a la derecha | *New Week Opening Gap*: del cierre del viernes (17:00 hora de Nueva York) a la apertura del domingo (18:00). |
 
 Se omiten los gaps en los que el mercado abrió al mismo precio al que cerró. Tus propios dibujos nunca se tocan, aunque los llames "PDH" o "NDOG": el script marca los suyos con un carácter invisible.
 
 ### Ajustes
 
-| Ajuste | Por defecto | Descripción |
-|---|---|---|
-| Temporalidad del gráfico | Siempre | Siempre se dibujan los setups de la temporalidad de cada gráfico, sea cual sea |
-| Temporalidades extra | Ninguna | Rangos de otras temporalidades (15m a M) dibujados encima; *Desde … hasta …* marca un rango entero de golpe y *Ninguna* los quita |
-| Activos (C2 cerrada) | Sí | Setups con la C2 ya cerrada que aún no han llegado a su objetivo |
-| En formación (C2 abierta) | Sí | Setups en los que la vela actual está barriendo C1 (todavía pueden fallar) |
-| Nivel 50 % | No | Añade un rayo punteado en la mitad de C1, el primer objetivo habitual |
-| Invalidar si una vela cierra fuera del rango | Sí | Elimina el setup cuando una vela posterior cierra fuera de C1 por el lado barrido |
-| Invalidar si el precio supera la mecha de la C2 | No | Más estricto: elimina el setup en cuanto cualquier vela posterior supera el barrido de C2, aunque vuelva a cerrar dentro |
-| Antigüedad máx. | 30 velas | Ignora setups cuya C2 tenga más velas de antigüedad que este valor, en cada temporalidad |
-| PDH / PDL | Sí | Máximo y mínimo del día anterior |
-| NDOG · últimos | Sí · 3 | New Day Opening Gaps y cuántos de los últimos mostrar (1–20) |
-| NWOG · últimos | Sí · 2 | New Week Opening Gaps y cuántos de los últimos mostrar (1–8) |
+Se abren con ⚙ en la pastilla: aparece un panel lateral en el borde derecho de la pantalla, así que ves cómo cambia el gráfico mientras ajustas (el botón ⇄ lo pasa a la izquierda). Las secciones se pliegan y recuerdan si las dejaste abiertas, las opciones que lo necesitan llevan una explicación de una línea, y todo se guarda en el navegador.
 
-Los ajustes se guardan en el navegador y se mantienen al recargar.
+| Sección | Qué puedes ajustar |
+|---|---|
+| **Rangos CRT** | Mostrar los rangos confirmados y/o los que están en formación, el punto medio (50 %), la antigüedad máxima (en velas) y cuándo se retira un rango: al cerrar una vela fuera del rango (activado) y/o en cuanto el precio supera la C2 (desactivado). |
+| **Temporalidades** | Temporalidades extra que se dibujan encima de la del gráfico, marcándolas o con *Desde … hasta …*, y el color de línea de cada una, más el color para temporalidades del gráfico que no están en la lista (2D, 10H…). |
+| **Aspecto de los rangos** | Colores del texto alcista y bajista; estilo de línea de los rangos confirmados, en formación y del punto medio (continua, discontinua, punteada); grosor de línea; tamaño del texto. |
+| **Máximo y mínimo del día anterior** | Mostrarlos; color, estilo y grosor de línea. |
+| **Gaps de apertura** | Una pequeña tabla para NDOG y NWOG: mostrar, cuántos de los más recientes, color y opacidad del relleno. Para ambos: extenderlos hacia la derecha (o limitar cada caja a su día o su semana), etiquetas y su color. |
+| **General** | Bloquear los dibujos (activado: no se pueden mover sin querer) y cada cuánto recalcula el script (de 5 a 300 segundos; 15 por defecto). |
+
+Abajo están *Recolocar la pastilla* y *Restaurar valores*.
 
 ## Reglas de detección
 
@@ -153,14 +152,14 @@ La temporalidad del gráfico usa las mismas velas que pinta el gráfico, así qu
 | No aparece la pastilla | Comprueba que *Permitir secuencias de comandos del usuario* (o el *Modo Desarrollador* antes de la versión 138) esté activado (paso 2; en otros idiomas, [ver la tabla](#nombre-del-interruptor-en-cada-idioma)) y que el script esté habilitado en el gestor. Recarga la página. |
 | Punto rojo | Pasa el ratón por la pastilla para ver el error. Si Tradesea ha cambiado su plataforma, actualiza el script o [abre una incidencia](https://github.com/xavieraijon/aijon-labs/issues). |
 | Demasiados rayos | Quita las temporalidades extra (⚙ → *Ninguna*) o baja la *Antigüedad máx.* |
-| La pastilla no se ve | ⚙ → *Restablecer posición*, o cambia el tamaño de la ventana. |
+| La pastilla no se ve | ⚙ → *Recolocar la pastilla*, o cambia el tamaño de la ventana. |
 
 ## Limitaciones
 
 - En gráficos de ticks, de rango u otros que no son de tiempo, la última vela se considera siempre en formación.
 - La temporalidad del gráfico mira tan atrás como velas tenga cargadas el gráfico. Las temporalidades extra miran unos 10 días de mercado (15m/30m), 6 semanas (horarias) y 3 años (D/W/M), más que suficiente para la *Antigüedad máx.* por defecto de 30 velas.
 - Tradesea no ofrece una API pública para complementos. El script usa la interfaz interna del gráfico, así que una actualización de la plataforma puede romperlo hasta que salga una versión nueva.
-- Los rayos son dibujos normales del gráfico. Si guardas tu layout, Tradesea puede conservar una copia; el script limpia y vuelve a dibujar sus propios rayos al cargar.
+- Los dibujos del script no se guardan en tu layout: al recargar, vuelven a aparecer en cuanto el script se ejecuta.
 
 ## Privacidad y seguridad
 
