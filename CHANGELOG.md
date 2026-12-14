@@ -8,6 +8,17 @@ All notable changes to the plugins and userscripts of this repository. The forma
 
 Userscript for Tradesea (installed with Tampermonkey or Violentmonkey, not through Claude Code).
 
+### 1.8.0 — 2026-12-14
+
+#### Fixed
+- Setups whose range candle (C1) is not the candle right before the sweep were missed. C1 can now be followed by
+  inside bars; C2 is the first candle that leaves C1's range.
+- A second sweep of the same extreme that closes back inside no longer cancels the setup.
+
+#### Added
+- *Invalidate when price goes beyond C2's wick* setting (off by default) for those who want the previous,
+  stricter rule.
+
 ### 1.7.0 — 2026-12-14
 
 #### Added

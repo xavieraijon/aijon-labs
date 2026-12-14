@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="versión" src="https://img.shields.io/badge/versión-1.7.0-2962FF">
+  <img alt="versión" src="https://img.shields.io/badge/versión-1.8.0-2962FF">
   <img alt="licencia" src="https://img.shields.io/badge/licencia-MIT-089981">
   <img alt="Tampermonkey" src="https://img.shields.io/badge/Tampermonkey-compatible-00485B">
   <img alt="Violentmonkey" src="https://img.shields.io/badge/Violentmonkey-compatible-1E88E5">
@@ -121,6 +121,7 @@ Se omiten los gaps en los que el mercado abrió al mismo precio al que cerró. T
 | En formación (C2 abierta) | Sí | Setups en los que la vela actual está barriendo C1 (todavía pueden fallar) |
 | Nivel 50 % | No | Añade un rayo punteado en la mitad de C1, el primer objetivo habitual |
 | Invalidar si una vela cierra fuera del rango | Sí | Elimina el setup cuando una vela posterior cierra fuera de C1 por el lado barrido |
+| Invalidar si el precio supera la mecha de la C2 | No | Más estricto: elimina el setup en cuanto cualquier vela posterior supera el barrido de C2, aunque vuelva a cerrar dentro |
 | Antigüedad máx. | 30 velas | Ignora setups cuya C2 tenga más velas de antigüedad que este valor, en cada temporalidad |
 | PDH / PDL | Sí | Máximo y mínimo del día anterior |
 | NDOG · últimos | Sí · 3 | New Day Opening Gaps y cuántos de los últimos mostrar (1–20) |
@@ -130,15 +131,18 @@ Los ajustes se guardan en el navegador y se mantienen al recargar.
 
 ## Reglas de detección
 
-Para cada par de velas consecutivas, **C1** (rango) y **C2**:
+**C1** es la vela de rango. No hace falta que sea la inmediatamente anterior al barrido: las velas que se quedan dentro de su rango (velas interiores) no lo rompen. **C2** es la primera vela después de C1 que sale de ese rango.
 
 1. **Setup**: C2 supera **solo uno** de los extremos de C1 (barrido de liquidez) y cierra de nuevo **dentro** del rango de C1.
    Barre el mínimo → **Bullish** (objetivo: High de C1). Barre el máximo → **Bearish** (objetivo: Low de C1).
 2. **Completado**: el precio alcanza el extremo opuesto de C1. El setup se elimina.
 3. **Invalidado**: el setup se elimina si
-   - el precio supera la mecha del barrido de C2, o
-   - *(opcional, activado por defecto)* una vela posterior **cierra** fuera de C1 por el lado barrido.
-4. Se ignoran las velas que barren los dos extremos o ninguno.
+   - *(opcional, activado por defecto)* una vela posterior **cierra** fuera de C1 por el lado barrido, o
+   - *(opcional, desactivado por defecto)* el precio supera la mecha del barrido de C2.
+4. Una vela posterior que vuelve a barrer el mismo extremo y cierra dentro **no** anula el setup: es un segundo barrido de la misma liquidez.
+5. Si C2 barre los dos extremos o cierra fuera de C1, no hay setup para esa C1.
+
+Ejemplo (MNQ 4H): una vela grande marca el rango, la siguiente se queda dentro, después una vela bajista barre el máximo y cierra dentro, y otra lo vuelve a barrer más arriba y también cierra dentro. Es un único setup bajista, con la vela grande como C1.
 
 La temporalidad del gráfico usa las mismas velas que pinta el gráfico, así que siempre coinciden. Las temporalidades extra se construyen con el proveedor de datos: las intradía a partir de velas de 15 minutos o de 1 hora alineadas a la sesión CME Globex (18:00 hora de Nueva York), D y W con las propias velas de sesión de Tradesea, y M a partir de las diarias.
 
