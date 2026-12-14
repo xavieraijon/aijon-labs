@@ -2,7 +2,7 @@
 // @name            Tradesea CRT · Candle Range Theory
 // @name:es         Tradesea CRT · Candle Range Theory
 // @namespace       https://github.com/xavieraijon/aijon-labs
-// @version         1.8.0
+// @version         1.9.0
 // @description     Draws Candle Range Theory (CRT) setups as Horizontal Rays on Tradesea charts, on whatever timeframe each chart shows (2D, 10H, 33D…), plus PDH/PDL and NDOG/NWOG opening gaps.
 // @description:es  Dibuja los setups de Candle Range Theory (CRT) como Horizontal Rays en los gráficos de Tradesea, en la temporalidad que tenga cada gráfico (2D, 10H, 33D…), además del PDH/PDL y los gaps de apertura NDOG/NWOG.
 // @author          AijonLabs
@@ -56,7 +56,6 @@
     { label: 'W',   period: 'W', base: '1W', color: '#455A64' },
     { label: 'M',   period: 'M', base: '1D', color: '#212121' },
   ];
-  const CHART_TF_COLOR = '#5C6BC0'; // chart timeframes outside the list above (2D, 10H, 33D…)
 
   // Data-feed resolutions the script downloads for extra timeframes (and '1D' to know when a
   // multi-day chart candle has closed): history on start, then a small refresh window.
@@ -68,7 +67,6 @@
   };
 
   const CFG = {
-    pollSeconds: 15,         // recalculation interval
     sessionStartHourNY: 18,  // CME session start (New York time)
     sessionHours: 23,        // session length (18:00 → 17:00 NY)
     legacyPrefix: 'CRT ',    // label prefix used by pre-1.3 versions (only used to clean old rays)
@@ -79,68 +77,151 @@
   // Ray label: "2H High (Bearish)", "33D Low (Bullish)". The script recognises its own rays by this format.
   const LABEL_RE = /^(?=\w)\d*[A-Za-z]* (High|Low|50%) \((Bullish|Bearish)\)$/;
   const makeLabel = (tf, side, dir) => `${tf} ${side} (${dir === 'bull' ? 'Bullish' : 'Bearish'})`;
-  const TEXT_COLOR = { bull: '#089981', bear: '#F23645' }; // label green / red; the line keeps its timeframe colour
 
   // Levels (PDH/PDL rays and NDOG/NWOG boxes) carry an invisible marker at the end of their text, so the
   // script only ever removes its own drawings, never a "PDH" line drawn by hand.
   const MARK = '\u200B';
-  const PD_COLOR = '#E65100';
-  const GAP_STYLE = { fill: '#FFEB3B', border: '#F9A825', text: '#9E7C00', transparency: 75 };
 
   /* ───────────────────────── i18n ───────────────────────── */
   const STRINGS = {
     en: {
       waiting: 'Waiting for the chart…', error: 'Error', tooltip: 'Candle Range Theory on the chart’s timeframe',
       drag: 'Drag to move', refresh: 'Recalculate now', settings: 'Settings', on: 'on', off: 'off',
-      enable: 'Enable', disable: 'Disable and remove rays', title: 'CRT · settings', close: 'Close',
-      secTf: 'Timeframes', chartTf: 'The chart’s own timeframe, always (any: 2D, 10H, 33D…)',
-      extra: 'Also add ranges from:', from: 'From', to: 'to', none: 'None',
-      secShow: 'Show', showActive: 'Active (C2 closed)', showForming: 'Forming (C2 still open)', showMid: '50% level',
-      secValid: 'Validity', invClose: 'Invalidate when a candle closes outside the range', invWick: 'Invalidate when price goes beyond C2’s wick',
-      maxAge: 'Max. age', bars: 'bars', resetPos: 'Reset position', resetAll: 'Restore defaults',
-      secLevels: 'Levels', pd: 'PDH / PDL (previous day)', ndog: 'NDOG · last', nwog: 'NWOG · last',
+      enable: 'Turn on', disable: 'Turn off and remove the drawings',
+      title: 'Tradesea CRT · Settings', close: 'Close',
+      solid: 'Solid', dashed: 'Dashed', dotted: 'Dotted', candles: 'candles', seconds: 'seconds', gaps: 'most recent',
+      secRanges: 'CRT ranges',
+      introRanges: 'A CRT range forms when a candle (C2) takes out the high or the low of an earlier candle (C1) and closes back inside it. It is drawn as two rays at the high and the low of C1, which stay on the chart until price reaches the opposite side.',
+      showActive: 'Confirmed ranges', showActiveHelp: 'C2 has already closed back inside C1.',
+      showForming: 'Ranges in progress', showFormingHelp: 'The current candle is taking out C1 and is still open. They use the “in progress” line style and disappear if the candle closes outside.',
+      showMid: 'Midpoint (50 %)', showMidHelp: 'Adds a ray at the middle of C1, the usual first target.',
+      maxAge: 'Maximum age', maxAgeHelp: 'Ranges whose C2 is older than this number of candles are not shown.',
+      subRemove: 'When a range is removed',
+      removeTarget: 'Always when price reaches the opposite side of C1: the target has been met.',
+      invClose: 'Close outside the range', invCloseHelp: 'Also remove it when a later candle closes beyond C1 on the side that was taken out.',
+      invWick: 'Price beyond the extreme of C2', invWickHelp: 'Stricter: also remove it as soon as price goes past the high of C2 (bearish) or its low (bullish), even if it closes back inside.',
+      secTf: 'Timeframes',
+      introTf: 'Each chart always shows the ranges of its own timeframe, whatever it is. You can also add the ranges of other timeframes on top, for example 4H and D ranges while you trade on 15m.',
+      chartTfColor: 'Colour for other chart timeframes', chartTfColorHelp: 'Used when the chart’s timeframe is not in the list below (2D, 10H, 33D…).',
+      extra: 'Also show the ranges of', extraHelp: 'Tick the timeframes to add, or pick an interval. Each colour is used for the rays of that timeframe, also when it is the chart’s own.',
+      from: 'From', to: 'to', none: 'Clear all',
+      secLook: 'Appearance of the ranges',
+      bullText: 'Bullish label colour', bullTextHelp: 'Text of the rays of ranges whose low was taken out.',
+      bearText: 'Bearish label colour', bearTextHelp: 'Text of the rays of ranges whose high was taken out.',
+      styleClosed: 'Line style · confirmed', styleForming: 'Line style · in progress', styleMid: 'Line style · midpoint',
+      lineWidth: 'Line width', fontSize: 'Text size', fontSizeHelp: 'Also used by the PDH/PDL rays and the gap labels.',
+      secPD: 'Previous day high and low (PDH / PDL)',
+      introPD: 'High and low of the previous CME session (18:00 to 17:00, New York time): the same day as Tradesea’s daily candle. They move to the new values when a session starts.',
+      showPD: 'Show PDH and PDL', colour: 'Colour', lineStyle: 'Line style',
+      secGaps: 'Opening gaps (NDOG / NWOG)',
+      introGaps: 'NDOG (New Day Opening Gap): the price gap between the 17:00 close and the 18:00 reopening, New York time. NWOG (New Week Opening Gap): the gap between Friday’s close and Sunday’s reopening. Days or weeks that reopen at the same price have no gap.',
+      showNDOG: 'Show NDOG', showNWOG: 'Show NWOG', count: 'How many', countHelp: 'The most recent ones are shown.',
+      fillColour: 'Fill colour', opacity: 'Fill opacity', opacityHelp: '0 % is invisible, 100 % is solid.',
+      gapExtend: 'Extend to the right', gapExtendHelp: 'On: the boxes reach the current price. Off: each NDOG covers its own day and each NWOG its own week.',
+      gapLabels: 'Show labels', gapLabelsHelp: 'Writes NDOG or NWOG inside each box.', gapText: 'Label colour',
+      secGeneral: 'General',
+      lock: 'Lock drawings', lockHelp: 'Prevents moving the script’s rays and boxes by accident. The script keeps updating them.',
+      poll: 'Update every', pollHelp: 'How often the script recalculates. It also updates straight away when you change symbol or timeframe.',
+      resetPos: 'Move the badge back to its place', resetAll: 'Restore all defaults',
     },
     es: {
       waiting: 'Esperando al gráfico…', error: 'Error', tooltip: 'Candle Range Theory en la temporalidad del gráfico',
       drag: 'Arrastra para mover', refresh: 'Recalcular ahora', settings: 'Ajustes', on: 'on', off: 'off',
-      enable: 'Activar', disable: 'Desactivar y borrar los rayos', title: 'CRT · ajustes', close: 'Cerrar',
-      secTf: 'Temporalidades', chartTf: 'La del propio gráfico, siempre (cualquiera: 2D, 10H, 33D…)',
-      extra: 'Añadir también rangos de:', from: 'Desde', to: 'hasta', none: 'Ninguna',
-      secShow: 'Mostrar', showActive: 'Activos (C2 cerrada)', showForming: 'En formación (C2 abierta)', showMid: 'Nivel 50 %',
-      secValid: 'Validez', invClose: 'Invalidar si una vela cierra fuera del rango', invWick: 'Invalidar si el precio supera la mecha de la C2',
-      maxAge: 'Antigüedad máx.', bars: 'velas', resetPos: 'Restablecer posición', resetAll: 'Valores por defecto',
-      secLevels: 'Niveles', pd: 'PDH / PDL (día anterior)', ndog: 'NDOG · últimos', nwog: 'NWOG · últimos',
+      enable: 'Activar', disable: 'Desactivar y borrar los dibujos',
+      title: 'Tradesea CRT · Ajustes', close: 'Cerrar',
+      solid: 'Continua', dashed: 'Discontinua', dotted: 'Punteada', candles: 'velas', seconds: 'segundos', gaps: 'más recientes',
+      secRanges: 'Rangos CRT',
+      introRanges: 'Un rango CRT se forma cuando una vela (C2) supera el máximo o el mínimo de una vela anterior (C1) y vuelve a cerrar dentro de ella. Se dibuja con dos rayos en el máximo y el mínimo de C1, que se mantienen en el gráfico hasta que el precio alcanza el lado contrario.',
+      showActive: 'Rangos confirmados', showActiveHelp: 'La C2 ya ha cerrado dentro de C1.',
+      showForming: 'Rangos en formación', showFormingHelp: 'La vela actual está superando C1 y todavía no ha cerrado. Usan el estilo de línea «en formación» y desaparecen si la vela cierra fuera.',
+      showMid: 'Punto medio (50 %)', showMidHelp: 'Añade un rayo en la mitad de C1, el primer objetivo habitual.',
+      maxAge: 'Antigüedad máxima', maxAgeHelp: 'No se muestran los rangos cuya C2 tenga más velas de antigüedad que este número.',
+      subRemove: 'Cuándo se retira un rango',
+      removeTarget: 'Siempre que el precio alcanza el lado contrario de C1: el objetivo se ha cumplido.',
+      invClose: 'Cierre fuera del rango', invCloseHelp: 'Retirarlo también cuando una vela posterior cierra por fuera de C1, en el lado que se superó.',
+      invWick: 'Precio más allá del extremo de C2', invWickHelp: 'Más estricto: retirarlo en cuanto el precio supere el máximo de C2 (bajista) o su mínimo (alcista), aunque luego cierre dentro.',
+      secTf: 'Temporalidades',
+      introTf: 'Cada gráfico muestra siempre los rangos de su propia temporalidad, sea cual sea. Además, puedes añadir encima los rangos de otras temporalidades; por ejemplo, los de 4H y D mientras operas en 15m.',
+      chartTfColor: 'Color para otras temporalidades del gráfico', chartTfColorHelp: 'Se usa cuando la temporalidad del gráfico no está en la lista de abajo (2D, 10H, 33D…).',
+      extra: 'Mostrar también los rangos de', extraHelp: 'Marca las temporalidades que quieras añadir o elige un intervalo. Cada color se usa para los rayos de esa temporalidad, también cuando es la del propio gráfico.',
+      from: 'Desde', to: 'hasta', none: 'Quitar todas',
+      secLook: 'Aspecto de los rangos',
+      bullText: 'Color del texto alcista', bullTextHelp: 'Texto de los rayos de los rangos en los que se superó el mínimo.',
+      bearText: 'Color del texto bajista', bearTextHelp: 'Texto de los rayos de los rangos en los que se superó el máximo.',
+      styleClosed: 'Estilo de línea · confirmados', styleForming: 'Estilo de línea · en formación', styleMid: 'Estilo de línea · punto medio',
+      lineWidth: 'Grosor de línea', fontSize: 'Tamaño del texto', fontSizeHelp: 'También se usa en los rayos de PDH/PDL y en las etiquetas de los gaps.',
+      secPD: 'Máximo y mínimo del día anterior (PDH / PDL)',
+      introPD: 'Máximo y mínimo de la sesión anterior de CME (de 18:00 a 17:00, hora de Nueva York): el mismo día que la vela diaria de Tradesea. Pasan a los valores nuevos cuando empieza una sesión.',
+      showPD: 'Mostrar PDH y PDL', colour: 'Color', lineStyle: 'Estilo de línea',
+      secGaps: 'Gaps de apertura (NDOG / NWOG)',
+      introGaps: 'NDOG (New Day Opening Gap): el hueco de precio entre el cierre de las 17:00 y la reapertura de las 18:00, hora de Nueva York. NWOG (New Week Opening Gap): el hueco entre el cierre del viernes y la reapertura del domingo. Los días o semanas que reabren al mismo precio no tienen gap.',
+      showNDOG: 'Mostrar NDOG', showNWOG: 'Mostrar NWOG', count: 'Cuántos', countHelp: 'Se muestran los más recientes.',
+      fillColour: 'Color del relleno', opacity: 'Opacidad del relleno', opacityHelp: 'Con 0 % no se ve; con 100 % es opaco.',
+      gapExtend: 'Extender hacia la derecha', gapExtendHelp: 'Activado: las cajas llegan hasta el precio actual. Desactivado: cada NDOG cubre solo su día y cada NWOG solo su semana.',
+      gapLabels: 'Mostrar etiquetas', gapLabelsHelp: 'Escribe NDOG o NWOG dentro de cada caja.', gapText: 'Color de las etiquetas',
+      secGeneral: 'General',
+      lock: 'Bloquear los dibujos', lockHelp: 'Evita mover sin querer los rayos y las cajas del script. El script los sigue actualizando.',
+      poll: 'Actualizar cada', pollHelp: 'Cada cuánto recalcula el script. Además, se actualiza al momento cuando cambias de símbolo o de temporalidad.',
+      resetPos: 'Recolocar la pastilla', resetAll: 'Restaurar todos los valores',
     },
   };
-  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '1.8.0';
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '1.9.0';
   const T = STRINGS[(navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'];
 
   /* ───────────────────────── Settings (persisted) ───────────────────────── */
   const LS_SETTINGS = 'crtTradesea.settings';
-  const SETTINGS_VERSION = 2;
+  const SETTINGS_VERSION = 3;
   const DEFAULTS = {
     v: SETTINGS_VERSION,
     enabled: true,
-    tfs: Object.fromEntries(TIMEFRAMES.map((t) => [t.label, false])), // extra timeframes (none by default)
-    showActive: true,         // C2 closed, target not reached yet
-    showForming: true,        // C2 is the current (still open) candle
-    showMid: false,           // 50% of C1's range
-    invalidateOnClose: true,  // invalid once a later candle closes outside C1 on the swept side
-    invalidateOnWick: false,  // invalid once price goes beyond C2's sweep wick
-    maxAgeBars: 30,           // ignore setups whose C2 is older than N bars of its timeframe
-    showPD: true,             // previous day high / low (CME session 18:00–17:00 New York)
-    showNDOG: true,           // new day opening gaps
+    // CRT ranges
+    showActive: true,          // C2 closed, target not reached yet
+    showForming: true,         // C2 is the current (still open) candle
+    showMid: false,            // 50% of C1's range
+    maxAgeBars: 30,            // ignore setups whose C2 is older than N bars of its timeframe
+    invalidateOnClose: true,   // removed once a later candle closes outside C1 on the swept side
+    invalidateOnWick: false,   // removed once price goes beyond C2's sweep wick
+    // timeframes
+    tfs: Object.fromEntries(TIMEFRAMES.map((t) => [t.label, false])),        // extra timeframes (none by default)
+    tfColors: Object.fromEntries(TIMEFRAMES.map((t) => [t.label, t.color])), // line colour of each timeframe
+    chartTfColor: '#5C6BC0',   // chart timeframes outside the list (2D, 10H, 33D…)
+    // appearance of the ranges
+    bullText: '#089981',
+    bearText: '#F23645',
+    styleClosed: 0,            // 0 solid · 1 dotted · 2 dashed
+    styleForming: 2,
+    styleMid: 1,
+    lineWidth: 1,
+    fontSize: 11,
+    // previous day high / low (CME session 18:00–17:00 New York)
+    showPD: true,
+    pdColor: '#E65100',
+    pdStyle: 0,
+    pdWidth: 1,
+    // opening gaps
+    showNDOG: true,
     ndogCount: 3,
-    showNWOG: true,           // new week opening gaps
+    ndogColor: '#FFEB3B',
+    ndogOpacity: 12,           // %
+    showNWOG: true,
     nwogCount: 2,
-    pos: null,                // { left, top } of the badge
+    nwogColor: '#FFC107',
+    nwogOpacity: 12,
+    gapExtend: true,           // boxes reach the current price; otherwise a day (NDOG) or a week (NWOG)
+    gapLabels: true,
+    gapTextColor: '#9E7C00',
+    // general
+    lockDrawings: true,
+    pollSeconds: 15,
+    pos: null,                 // { left, top } of the badge
   };
   function loadSettings() {
     try {
       const s = JSON.parse(localStorage.getItem(LS_SETTINGS) || '{}');
-      if (s.v !== SETTINGS_VERSION) { delete s.mode; delete s.tfs; s.v = SETTINGS_VERSION; } // ≤1.5: the chart's timeframe is now automatic
-      return { ...DEFAULTS, ...s, tfs: { ...DEFAULTS.tfs, ...(s.tfs || {}) } };
-    } catch (e) { return { ...DEFAULTS, tfs: { ...DEFAULTS.tfs } }; }
+      if (!s.v || s.v < 2) { delete s.mode; delete s.tfs; } // ≤1.5: the chart's timeframe is now automatic
+      s.v = SETTINGS_VERSION;
+      return { ...DEFAULTS, ...s, tfs: { ...DEFAULTS.tfs, ...(s.tfs || {}) }, tfColors: { ...DEFAULTS.tfColors, ...(s.tfColors || {}) } };
+    } catch (e) { return { ...DEFAULTS, tfs: { ...DEFAULTS.tfs }, tfColors: { ...DEFAULTS.tfColors } }; }
   }
   function saveSettings() { try { localStorage.setItem(LS_SETTINGS, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } }
   const S = loadSettings();
@@ -465,17 +546,19 @@
     clearChart(chart);
     const ids = [];
     for (const it of items) {
-      const style = it.forming ? 2 : 0; // dashed while C2 is still open
+      const style = it.forming ? S.styleForming : S.styleClosed;
       const lines = [['High', it.high, style], ['Low', it.low, style]];
-      if (S.showMid) lines.push(['50%', it.mid, 1]);
+      if (S.showMid) lines.push(['50%', it.mid, S.styleMid]);
       for (const [side, price, linestyle] of lines) {
         try {
           const id = await chart.createShape({ time: shapeTime(it, periodChart), price }, {
             shape: 'horizontal_ray',
             text: makeLabel(it.tf, side, it.dir),
+            lock: S.lockDrawings,
             overrides: {
-              showLabel: true, textcolor: TEXT_COLOR[it.dir], linecolor: it.color, linewidth: 1, linestyle,
-              horzLabelsAlign: 'right', vertLabelsAlign: side === 'Low' ? 'bottom' : 'top', fontsize: 11,
+              showLabel: true, textcolor: it.dir === 'bull' ? S.bullText : S.bearText, linecolor: it.color,
+              linewidth: S.lineWidth, linestyle,
+              horzLabelsAlign: 'right', vertLabelsAlign: side === 'Low' ? 'bottom' : 'top', fontsize: S.fontSize,
             },
           });
           if (id) ids.push(id);
@@ -489,21 +572,27 @@
           id = await chart.createShape({ time: shapeTime(lv, periodChart), price: lv.price }, {
             shape: 'horizontal_ray',
             text: lv.label + MARK,
+            lock: S.lockDrawings,
             overrides: {
-              showLabel: true, textcolor: PD_COLOR, linecolor: PD_COLOR, linewidth: 1, linestyle: 0,
-              horzLabelsAlign: 'right', vertLabelsAlign: lv.label === 'PDL' ? 'bottom' : 'top', fontsize: 11, bold: true,
+              showLabel: true, textcolor: S.pdColor, linecolor: S.pdColor, linewidth: S.pdWidth, linestyle: S.pdStyle,
+              horzLabelsAlign: 'right', vertLabelsAlign: lv.label === 'PDL' ? 'bottom' : 'top', fontsize: S.fontSize, bold: true,
             },
           });
         } else {
           const t1 = shapeTime(lv, periodChart);
-          const t2 = Math.max(shapeTime({ s: lv.e }, periodChart), t1 + 60);
+          // without extension, an NDOG covers its own day (until 17:00) and a NWOG its own week (until Friday 17:00)
+          const end = S.gapExtend ? lv.e : lv.e + (lv.label === 'NWOG' ? 5 * DAY - H : 23 * H);
+          const t2 = Math.max(shapeTime({ s: end }, periodChart), t1 + 60);
+          const fill = lv.label === 'NWOG' ? { color: S.nwogColor, opacity: S.nwogOpacity } : { color: S.ndogColor, opacity: S.ndogOpacity };
           id = await chart.createMultipointShape([{ time: t1, price: lv.top }, { time: t2, price: lv.bottom }], {
             shape: 'rectangle',
             text: lv.label + MARK,
+            lock: S.lockDrawings,
             overrides: {
-              color: GAP_STYLE.border, backgroundColor: GAP_STYLE.fill, fillBackground: true,
-              transparency: GAP_STYLE.transparency, linewidth: 1, extendRight: true,
-              showLabel: true, textColor: GAP_STYLE.text, fontSize: 11, horzLabelsAlign: 'right', vertLabelsAlign: 'middle',
+              color: 'rgba(0,0,0,0)', linewidth: 1,                 // no border
+              backgroundColor: fill.color, fillBackground: true, transparency: 100 - fill.opacity,
+              extendRight: S.gapExtend,
+              showLabel: S.gapLabels, textColor: S.gapTextColor, fontSize: S.fontSize, horzLabelsAlign: 'right', vertLabelsAlign: 'middle',
             },
           });
         }
@@ -533,13 +622,13 @@
         // 1) the chart's own timeframe, always
         const { res, bars } = await chartBars(chart, tv.df, ticker, runCache);
         const preset = TIMEFRAMES.find((t) => t.label === res.label);
-        const items = detect(bars, res.label, preset ? preset.color : CHART_TF_COLOR, true);
+        const items = detect(bars, res.label, preset ? S.tfColors[preset.label] : S.chartTfColor, true);
         chartTfs.push(res.label);
         // 2) extra timeframes, if any (skipping the chart's own)
         for (const tf of TIMEFRAMES) {
           if (!S.tfs[tf.label] || tf.label === res.label) continue;
           const base = await loadBase(tv.df, ticker, tf.base, runCache);
-          items.push(...detect(buildBars(tf, base), tf.label, tf.color, false));
+          items.push(...detect(buildBars(tf, base), tf.label, S.tfColors[tf.label], false));
         }
         // 3) levels: PDH/PDL and NDOG/NWOG
         const levels = await levelsFor(tv.df, ticker, runCache);
@@ -564,16 +653,90 @@
   /* ───────────────────────── UI (Shadow DOM, isolated from the page's CSS) ───────────────────────── */
   const ICON_REFRESH = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
   const ICON_GEAR = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  const ICON_CLOSE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+
+  // Small builders for the settings panel. Every control carries data-key = the setting it edits
+  // (dots for nested ones, e.g. "tfColors.4H"); data-dep = the switch that enables its row.
+  const row = (name, help, control, dep) =>
+    `<div class="row"${dep ? ` data-dep="${dep}"` : ''}><div class="txt"><div class="name">${name}</div>${help ? `<div class="help">${help}</div>` : ''}</div><div class="ctl">${control}</div></div>`;
+  const toggle = (key) => `<label class="switch"><input type="checkbox" data-key="${key}"><span class="slider"></span></label>`;
+  const number = (key, min, max, unit) => `<span class="num"><input type="number" data-key="${key}" min="${min}" max="${max}"><span class="unit">${unit}</span></span>`;
+  const colour = (key) => `<input type="color" class="colour" data-key="${key}">`;
+  const choice = (key, options) => `<select data-key="${key}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+  const lineStyle = (key) => choice(key, [[0, T.solid], [2, T.dashed], [1, T.dotted]]);
+  const lineWidth = (key) => choice(key, [1, 2, 3, 4].map((w) => [w, `${w} px`]));
+  const opacity = (key) => `<span class="opa"><input type="range" data-key="${key}" min="0" max="100" step="1"><output></output></span>`;
+  const section = (title, intro, body) => `<section><h3>${title}</h3>${intro ? `<p class="intro">${intro}</p>` : ''}${body}</section>`;
+
+  const tfOptions = '<option value="">—</option>' + TIMEFRAMES.map((t) => `<option value="${t.label}">${t.label}</option>`).join('');
+  const tfGrid = TIMEFRAMES.map((t) => `<label class="tf"><input type="checkbox" data-key="tfs.${t.label}"><span class="tfname">${t.label}</span>${colour(`tfColors.${t.label}`)}</label>`).join('');
+
+  const panelBody = [
+    section(T.secRanges, T.introRanges, [
+      row(T.showActive, T.showActiveHelp, toggle('showActive')),
+      row(T.showForming, T.showFormingHelp, toggle('showForming')),
+      row(T.showMid, T.showMidHelp, toggle('showMid')),
+      row(T.maxAge, T.maxAgeHelp, number('maxAgeBars', 1, 200, T.candles)),
+      `<h4>${T.subRemove}</h4><p class="note">${T.removeTarget}</p>`,
+      row(T.invClose, T.invCloseHelp, toggle('invalidateOnClose')),
+      row(T.invWick, T.invWickHelp, toggle('invalidateOnWick')),
+    ].join('')),
+    section(T.secTf, T.introTf, [
+      row(T.chartTfColor, T.chartTfColorHelp, colour('chartTfColor')),
+      `<div class="block"><div class="name">${T.extra}</div><div class="help">${T.extraHelp}</div>
+        <div class="range">${T.from} <select class="from">${tfOptions}</select> ${T.to} <select class="to">${tfOptions}</select>
+          <button class="link noneBtn">${T.none}</button></div>
+        <div class="tfgrid">${tfGrid}</div></div>`,
+    ].join('')),
+    section(T.secLook, '', [
+      row(T.bullText, T.bullTextHelp, colour('bullText')),
+      row(T.bearText, T.bearTextHelp, colour('bearText')),
+      row(T.styleClosed, '', lineStyle('styleClosed')),
+      row(T.styleForming, '', lineStyle('styleForming')),
+      row(T.styleMid, '', lineStyle('styleMid')),
+      row(T.lineWidth, '', lineWidth('lineWidth')),
+      row(T.fontSize, T.fontSizeHelp, choice('fontSize', [9, 10, 11, 12, 13, 14, 16].map((f) => [f, `${f} px`]))),
+    ].join('')),
+    section(T.secPD, T.introPD, [
+      row(T.showPD, '', toggle('showPD')),
+      row(T.colour, '', colour('pdColor'), 'showPD'),
+      row(T.lineStyle, '', lineStyle('pdStyle'), 'showPD'),
+      row(T.lineWidth, '', lineWidth('pdWidth'), 'showPD'),
+    ].join('')),
+    section(T.secGaps, T.introGaps, [
+      `<h4>NDOG</h4>`,
+      row(T.showNDOG, '', toggle('showNDOG')),
+      row(T.count, T.countHelp, number('ndogCount', 1, 20, T.gaps), 'showNDOG'),
+      row(T.fillColour, '', colour('ndogColor'), 'showNDOG'),
+      row(T.opacity, T.opacityHelp, opacity('ndogOpacity'), 'showNDOG'),
+      `<h4>NWOG</h4>`,
+      row(T.showNWOG, '', toggle('showNWOG')),
+      row(T.count, T.countHelp, number('nwogCount', 1, 8, T.gaps), 'showNWOG'),
+      row(T.fillColour, '', colour('nwogColor'), 'showNWOG'),
+      row(T.opacity, T.opacityHelp, opacity('nwogOpacity'), 'showNWOG'),
+      `<h4>NDOG + NWOG</h4>`,
+      row(T.gapExtend, T.gapExtendHelp, toggle('gapExtend')),
+      row(T.gapLabels, T.gapLabelsHelp, toggle('gapLabels')),
+      row(T.gapText, '', colour('gapTextColor'), 'gapLabels'),
+    ].join('')),
+    section(T.secGeneral, '', [
+      row(T.lock, T.lockHelp, toggle('lockDrawings')),
+      row(T.poll, T.pollHelp, number('pollSeconds', 5, 300, T.seconds)),
+    ].join('')),
+  ].join('');
 
   const host = document.createElement('div');
   host.id = 'crt-tradesea-host';
   host.style.cssText = 'all:initial;display:block !important;visibility:visible !important;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000';
   const root = host.attachShadow({ mode: 'open' });
-  const tfOptions = '<option value="">—</option>' + TIMEFRAMES.map((t) => `<option value="${t.label}">${t.label}</option>`).join('');
   root.innerHTML = `
     <style>
       :host { all: initial; }
       * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      button { border: none; background: transparent; cursor: pointer; font: inherit; color: #2962FF; padding: 0; }
+      button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #2962FF; outline-offset: 2px; }
+
+      /* badge */
       .badge { position: fixed; display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px;
         font-size: 13px; font-weight: 500; line-height: 1.4; color: #333;
         background: rgba(255,255,255,.96); border: 1px solid #c8c8c8; border-radius: 18px;
@@ -581,34 +744,67 @@
       .handle { display: flex; align-items: center; gap: 8px; cursor: grab; padding-right: 4px; }
       .badge.dragging .handle { cursor: grabbing; }
       .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-      button { border: none; background: transparent; cursor: pointer; font: inherit; color: #2962FF; padding: 0 3px; }
-      button:hover { text-decoration: underline; }
-      button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #2962FF; outline-offset: 2px; }
       .badge button { min-width: 28px; height: 28px; border-radius: 14px; display: inline-flex;
         align-items: center; justify-content: center; line-height: 1; color: #444; padding: 0 6px; }
-      .badge button:hover { background: #eef2ff; color: #2962FF; text-decoration: none; }
+      .badge button:hover { background: #eef2ff; color: #2962FF; }
       .badge button.toggle { font-size: 12px; font-weight: 600; color: #2962FF; }
-      .panel { position: fixed; width: 330px; padding: 10px 12px; font-size: 12px; color: #222;
-        background: #fff; border: 1px solid #d0d0d0; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+
+      /* panel */
+      .panel { position: fixed; width: 540px; max-width: calc(100vw - 16px); display: flex; flex-direction: column;
+        color: #1f2328; background: #fff; border: 1px solid #d0d7de; border-radius: 10px;
+        box-shadow: 0 12px 32px rgba(0,0,0,.2); font-size: 13px; line-height: 1.45; overflow: hidden; }
       .panel[hidden] { display: none; }
-      .head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 8px; }
-      .sec { margin: 8px 0; }
-      .sec-title { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #888; margin-bottom: 4px; }
-      label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
-      .always { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
-      .check { color: #089981; font-weight: 700; width: 13px; text-align: center; }
-      .extra { margin-top: 6px; }
-      .range { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
-      select { font: inherit; padding: 1px 2px; border: 1px solid #ccc; border-radius: 4px; background: #fff; }
-      .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px 6px; }
-      .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
-      input[type=number] { width: 56px; padding: 2px 4px; font: inherit; border: 1px solid #ccc; border-radius: 4px; }
-      .foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #eee; }
-      .brand { margin-top: 6px; font-size: 10px; color: #aaa; text-align: right; }
-      .gapsw { width: 12px; height: 10px; border-radius: 2px; display: inline-block; flex: none;
-        background: rgba(255,235,59,.45); border: 1px solid #F9A825; }
-      .pdsw { width: 12px; height: 0; border-top: 2px solid #E65100; display: inline-block; flex: none; }
-      input.ndogCount, input.nwogCount { width: 44px; }
+      .phead { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px;
+        border-bottom: 1px solid #e6e8eb; background: #f6f8fa; }
+      .phead h2 { margin: 0; font-size: 15px; font-weight: 600; }
+      .phead .ver { margin-left: 8px; font-size: 12px; font-weight: 400; color: #6e7781; }
+      .phead .close { width: 30px; height: 30px; border-radius: 6px; color: #57606a; display: inline-flex; align-items: center; justify-content: center; }
+      .phead .close:hover { background: #eaeef2; }
+      .pbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 18px 8px; }
+      section { padding: 14px 0 10px; border-bottom: 1px solid #eaeef2; }
+      section:last-child { border-bottom: none; }
+      h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+      h4 { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: #57606a; text-transform: uppercase; letter-spacing: .03em; }
+      .intro { margin: 0 0 8px; color: #57606a; font-size: 12.5px; }
+      .note { margin: 0 0 4px; color: #57606a; font-size: 12.5px; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; }
+      .row + .row { border-top: 1px solid #f3f4f6; }
+      .row.off { opacity: .45; }
+      .txt { min-width: 0; }
+      .name { font-weight: 500; }
+      .help { color: #6e7781; font-size: 12px; margin-top: 1px; }
+      .ctl { flex: none; display: flex; align-items: center; gap: 8px; }
+      .block { padding: 10px 0 4px; border-top: 1px solid #f3f4f6; }
+
+      /* controls */
+      .switch { position: relative; display: inline-block; width: 36px; height: 20px; cursor: pointer; }
+      .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+      .slider { position: absolute; inset: 0; background: #d0d7de; border-radius: 10px; transition: background .15s; }
+      .slider::before { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%;
+        background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+      .switch input:checked + .slider { background: #2962FF; }
+      .switch input:checked + .slider::before { transform: translateX(16px); }
+      .switch input:focus-visible + .slider { outline: 2px solid #2962FF; outline-offset: 2px; }
+      select, input[type=number] { font: inherit; font-size: 13px; height: 30px; padding: 0 8px; color: #1f2328;
+        border: 1px solid #d0d7de; border-radius: 6px; background: #fff; }
+      input[type=number] { width: 72px; }
+      .num { display: inline-flex; align-items: center; gap: 6px; }
+      .unit { color: #6e7781; font-size: 12px; }
+      input.colour { width: 34px; height: 28px; padding: 2px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; }
+      .opa { display: inline-flex; align-items: center; gap: 8px; }
+      .opa input { width: 140px; accent-color: #2962FF; }
+      .opa output { width: 40px; text-align: right; color: #57606a; font-variant-numeric: tabular-nums; }
+      .range { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+      .link { font-size: 13px; margin-left: auto; }
+      .link:hover { text-decoration: underline; }
+      .tfgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .tf { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid #eaeef2; border-radius: 6px; cursor: pointer; }
+      .tf .tfname { flex: 1; font-variant-numeric: tabular-nums; }
+      .tf input.colour { width: 26px; height: 22px; padding: 1px; }
+
+      .pfoot { display: flex; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid #e6e8eb; background: #f6f8fa; }
+      .pfoot button { font-size: 13px; padding: 6px 10px; border-radius: 6px; border: 1px solid #d0d7de; background: #fff; color: #1f2328; }
+      .pfoot button:hover { background: #f3f4f6; }
     </style>
     <div class="badge" role="toolbar" aria-label="CRT">
       <span class="handle" title="${T.drag}"><span class="dot"></span><span class="label"></span></span>
@@ -617,70 +813,33 @@
       <button class="toggle"></button>
     </div>
     <div class="panel" role="dialog" aria-label="${T.title}" hidden>
-      <div class="head"><span>${T.title}</span><button class="close" title="${T.close}" aria-label="${T.close}">✕</button></div>
-      <div class="sec">
-        <div class="sec-title">${T.secTf}</div>
-        <div class="always"><span class="check">✓</span>${T.chartTf}</div>
-        <div class="extra">
-          <div>${T.extra}</div>
-          <div class="range">${T.from} <select class="from">${tfOptions}</select> ${T.to} <select class="to">${tfOptions}</select>
-            <button class="noneBtn">${T.none}</button></div>
-          <div class="grid tfs"></div>
-        </div>
-      </div>
-      <div class="sec">
-        <div class="sec-title">${T.secShow}</div>
-        <label><input type="checkbox" class="showActive"> ${T.showActive}</label>
-        <label><input type="checkbox" class="showForming"> ${T.showForming}</label>
-        <label><input type="checkbox" class="showMid"> ${T.showMid}</label>
-      </div>
-      <div class="sec">
-        <div class="sec-title">${T.secLevels}</div>
-        <label><input type="checkbox" class="showPD"> <span class="pdsw"></span>${T.pd}</label>
-        <label><input type="checkbox" class="showNDOG"> <span class="gapsw"></span>${T.ndog} <input type="number" class="ndogCount" min="1" max="20"></label>
-        <label><input type="checkbox" class="showNWOG"> <span class="gapsw"></span>${T.nwog} <input type="number" class="nwogCount" min="1" max="8"></label>
-      </div>
-      <div class="sec">
-        <div class="sec-title">${T.secValid}</div>
-        <label><input type="checkbox" class="invClose"> ${T.invClose}</label>
-        <label><input type="checkbox" class="invWick"> ${T.invWick}</label>
-      </div>
-      <div class="sec">
-        <label>${T.maxAge} <input type="number" class="maxAge" min="1" max="200"> ${T.bars}</label>
-      </div>
-      <div class="foot">
-        <button class="resetPos">${T.resetPos}</button>
-        <button class="resetAll">${T.resetAll}</button>
-      </div>
-      <div class="brand">AijonLabs · v${VERSION}</div>
+      <div class="phead"><h2>${T.title}<span class="ver">v${VERSION}</span></h2>
+        <button class="close" title="${T.close}" aria-label="${T.close}">${ICON_CLOSE}</button></div>
+      <div class="pbody">${panelBody}</div>
+      <div class="pfoot"><button class="resetPos">${T.resetPos}</button><button class="resetAll">${T.resetAll}</button></div>
     </div>`;
 
   const $ = (sel) => root.querySelector(sel);
   const badge = $('.badge'), panel = $('.panel'), dot = $('.dot'), label = $('.label');
 
-  const grid = $('.tfs');
-  for (const tf of TIMEFRAMES) {
-    const l = document.createElement('label');
-    l.innerHTML = `<input type="checkbox" data-tf="${tf.label}"><span class="sw" style="background:${tf.color}"></span>${tf.label}`;
-    grid.appendChild(l);
+  const getKey = (obj, key) => key.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+  function setKey(obj, key, value) {
+    const parts = key.split('.');
+    const last = parts.pop();
+    parts.reduce((o, k) => (o[k] = o[k] || {}), obj)[last] = value;
   }
 
   function renderPanel() {
-    grid.querySelectorAll('input[data-tf]').forEach((c) => { c.checked = !!S.tfs[c.dataset.tf]; });
+    root.querySelectorAll('[data-key]').forEach((el) => {
+      const v = getKey(S, el.dataset.key);
+      if (el.type === 'checkbox') el.checked = !!v;
+      else el.value = v;
+      if (el.type === 'range') el.nextElementSibling.textContent = `${v} %`;
+    });
+    root.querySelectorAll('.row[data-dep]').forEach((r) => r.classList.toggle('off', !S[r.dataset.dep]));
     const on = TIMEFRAMES.filter((t) => S.tfs[t.label]);
     $('.from').value = on.length ? on[0].label : '';
     $('.to').value = on.length ? on[on.length - 1].label : '';
-    $('.showActive').checked = S.showActive;
-    $('.showForming').checked = S.showForming;
-    $('.showMid').checked = S.showMid;
-    $('.invClose').checked = S.invalidateOnClose;
-    $('.invWick').checked = S.invalidateOnWick;
-    $('.maxAge').value = S.maxAgeBars;
-    $('.showPD').checked = S.showPD;
-    $('.showNDOG').checked = S.showNDOG;
-    $('.showNWOG').checked = S.showNWOG;
-    $('.ndogCount').value = S.ndogCount;
-    $('.nwogCount').value = S.nwogCount;
   }
 
   function renderBadge() {
@@ -689,14 +848,37 @@
     const tfs = state.chartTfs.join(', ') + (extras ? ` +${extras}` : '');
     dot.style.background = !S.enabled ? '#bbb' : state.error ? '#F44336' : '#4CAF50';
     label.textContent = S.enabled ? `CRT${tfs ? ` (${tfs})` : ''} · ${state.lastCount} · ${hhmm}` : `CRT · ${T.off}`;
-    const toggle = $('.toggle');
-    toggle.textContent = S.enabled ? T.off : T.on;
-    toggle.title = S.enabled ? T.disable : T.enable;
+    const tg = $('.toggle');
+    tg.textContent = S.enabled ? T.off : T.on;
+    tg.title = S.enabled ? T.disable : T.enable;
     badge.title = state.error ? `${T.error}: ${state.error}` : T.tooltip;
   }
 
-  // Panel events
-  grid.addEventListener('change', (e) => { const tf = e.target.dataset.tf; if (tf) { S.tfs[tf] = e.target.checked; applyChange(); } });
+  function restartTimer() {
+    clearInterval(state.timer);
+    state.timer = setInterval(run, S.pollSeconds * 1000);
+  }
+
+  // Every control with data-key writes its setting and redraws.
+  panel.addEventListener('change', (e) => {
+    const el = e.target;
+    const key = el.dataset && el.dataset.key;
+    if (!key) return;
+    let v;
+    if (el.type === 'checkbox') v = el.checked;
+    else if (el.type === 'color') v = el.value;
+    else {
+      v = parseInt(el.value, 10);
+      if (Number.isNaN(v)) v = getKey(DEFAULTS, key);
+      if (el.min !== '' && el.min !== undefined) v = Math.max(Number(el.min), v);
+      if (el.max !== '' && el.max !== undefined) v = Math.min(Number(el.max), v);
+    }
+    setKey(S, key, v);
+    if (key === 'pollSeconds') restartTimer();
+    applyChange();
+  });
+  panel.addEventListener('input', (e) => { if (e.target.type === 'range') e.target.nextElementSibling.textContent = `${e.target.value} %`; });
+
   const applyRange = () => {
     const idx = (v) => TIMEFRAMES.findIndex((t) => t.label === v);
     const from = $('.from').value || $('.to').value, to = $('.to').value || $('.from').value;
@@ -705,33 +887,14 @@
     TIMEFRAMES.forEach((t, i) => { S.tfs[t.label] = i >= a && i <= b; });
     applyChange();
   };
-  $('.from').addEventListener('change', applyRange);
-  $('.to').addEventListener('change', applyRange);
+  $('.from').addEventListener('change', (e) => { e.stopPropagation(); applyRange(); });
+  $('.to').addEventListener('change', (e) => { e.stopPropagation(); applyRange(); });
   $('.noneBtn').addEventListener('click', () => { TIMEFRAMES.forEach((t) => { S.tfs[t.label] = false; }); applyChange(); });
-  $('.showActive').addEventListener('change', (e) => { S.showActive = e.target.checked; applyChange(); });
-  $('.showForming').addEventListener('change', (e) => { S.showForming = e.target.checked; applyChange(); });
-  $('.showMid').addEventListener('change', (e) => { S.showMid = e.target.checked; applyChange(); });
-  $('.invClose').addEventListener('change', (e) => { S.invalidateOnClose = e.target.checked; applyChange(); });
-  $('.invWick').addEventListener('change', (e) => { S.invalidateOnWick = e.target.checked; applyChange(); });
-  $('.maxAge').addEventListener('change', (e) => {
-    S.maxAgeBars = Math.max(1, Math.min(200, parseInt(e.target.value, 10) || DEFAULTS.maxAgeBars));
-    applyChange();
-  });
-  $('.showPD').addEventListener('change', (e) => { S.showPD = e.target.checked; applyChange(); });
-  $('.showNDOG').addEventListener('change', (e) => { S.showNDOG = e.target.checked; applyChange(); });
-  $('.showNWOG').addEventListener('change', (e) => { S.showNWOG = e.target.checked; applyChange(); });
-  $('.ndogCount').addEventListener('change', (e) => {
-    S.ndogCount = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || DEFAULTS.ndogCount));
-    applyChange();
-  });
-  $('.nwogCount').addEventListener('change', (e) => {
-    S.nwogCount = Math.max(1, Math.min(8, parseInt(e.target.value, 10) || DEFAULTS.nwogCount));
-    applyChange();
-  });
   $('.resetPos').addEventListener('click', () => { S.pos = null; saveSettings(); placeBadge(); placePanel(); });
   $('.resetAll').addEventListener('click', () => {
     const pos = S.pos;
-    Object.assign(S, { ...DEFAULTS, tfs: { ...DEFAULTS.tfs }, pos });
+    Object.assign(S, JSON.parse(JSON.stringify(DEFAULTS)), { pos });
+    restartTimer();
     applyChange();
   });
   $('.close').addEventListener('click', () => { panel.hidden = true; });
@@ -759,11 +922,14 @@
   function placePanel() {
     if (panel.hidden) return;
     const b = badge.getBoundingClientRect();
-    const pw = panel.offsetWidth, ph = panel.offsetHeight;
+    const margin = 8;
     const below = b.top < window.innerHeight / 2;
+    const room = below ? window.innerHeight - b.bottom - 6 - margin : b.top - 6 - margin;
+    panel.style.maxHeight = Math.max(240, room) + 'px';
+    const pw = panel.offsetWidth, ph = panel.offsetHeight;
     const top = below ? b.bottom + 6 : b.top - ph - 6;
-    const left = Math.max(4, Math.min(window.innerWidth - pw - 4, b.left));
-    Object.assign(panel.style, { left: left + 'px', top: Math.max(4, top) + 'px' });
+    const left = Math.max(margin, Math.min(window.innerWidth - pw - margin, b.left));
+    Object.assign(panel.style, { left: left + 'px', top: Math.max(margin, top) + 'px' });
   }
 
   const handle = $('.handle');
@@ -802,7 +968,7 @@
     renderBadge();
     window.addEventListener('resize', onResize);
     run();
-    state.timer = setInterval(run, CFG.pollSeconds * 1000);
+    restartTimer();
   }
 
   window.__crtTradesea = {
