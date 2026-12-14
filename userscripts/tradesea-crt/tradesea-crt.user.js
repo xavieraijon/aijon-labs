@@ -554,7 +554,7 @@
           const id = await chart.createShape({ time: shapeTime(it, periodChart), price }, {
             shape: 'horizontal_ray',
             text: makeLabel(it.tf, side, it.dir),
-            lock: S.lockDrawings,
+            lock: S.lockDrawings, disableUndo: true, disableSave: true, // not in Ctrl+Z nor saved in the layout
             overrides: {
               showLabel: true, textcolor: it.dir === 'bull' ? S.bullText : S.bearText, linecolor: it.color,
               linewidth: S.lineWidth, linestyle,
@@ -572,7 +572,7 @@
           id = await chart.createShape({ time: shapeTime(lv, periodChart), price: lv.price }, {
             shape: 'horizontal_ray',
             text: lv.label + MARK,
-            lock: S.lockDrawings,
+            lock: S.lockDrawings, disableUndo: true, disableSave: true, // not in Ctrl+Z nor saved in the layout
             overrides: {
               showLabel: true, textcolor: S.pdColor, linecolor: S.pdColor, linewidth: S.pdWidth, linestyle: S.pdStyle,
               horzLabelsAlign: 'right', vertLabelsAlign: lv.label === 'PDL' ? 'bottom' : 'top', fontsize: S.fontSize, bold: true,
@@ -582,12 +582,12 @@
           const t1 = shapeTime(lv, periodChart);
           // without extension, an NDOG covers its own day (until 17:00) and a NWOG its own week (until Friday 17:00)
           const end = S.gapExtend ? lv.e : lv.e + (lv.label === 'NWOG' ? 5 * DAY - H : 23 * H);
-          const t2 = Math.max(shapeTime({ s: end }, periodChart), t1 + 60);
+          const t2 = Math.max(shapeTime({ s: end }, periodChart), t1 + (periodChart ? 86400 : 60));
           const fill = lv.label === 'NWOG' ? { color: S.nwogColor, opacity: S.nwogOpacity } : { color: S.ndogColor, opacity: S.ndogOpacity };
           id = await chart.createMultipointShape([{ time: t1, price: lv.top }, { time: t2, price: lv.bottom }], {
             shape: 'rectangle',
             text: lv.label + MARK,
-            lock: S.lockDrawings,
+            lock: S.lockDrawings, disableUndo: true, disableSave: true, // not in Ctrl+Z nor saved in the layout
             overrides: {
               color: 'rgba(0,0,0,0)', linewidth: 1,                 // no border
               backgroundColor: fill.color, fillBackground: true, transparency: 100 - fill.opacity,

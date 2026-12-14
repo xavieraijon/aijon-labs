@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-1.8.0-2962FF">
+  <img alt="version" src="https://img.shields.io/badge/version-1.9.0-2962FF">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-089981">
   <img alt="Tampermonkey" src="https://img.shields.io/badge/Tampermonkey-supported-00485B">
   <img alt="Violentmonkey" src="https://img.shields.io/badge/Violentmonkey-supported-1E88E5">
@@ -30,7 +30,9 @@ Tradesea does not let you add custom indicators. **Tradesea CRT** adds the one m
 
 - **Always the chart's timeframe**: 15m, 4H, 10H, D, 2D, 33D, 2W, 3M, even seconds. Nothing to select: switch timeframe and the setups follow. In a split layout each chart uses its own timeframe and symbol.
 - **Extra timeframes, if you want them**: add the ranges of 15m to M on top of the chart's own (for example 4H and D ranges while you look at 15m), with a *From … to …* selector. None by default.
-- **Live**: recalculates every 15 seconds and instantly when you change symbol or timeframe.
+- **Live**: recalculates every 15 seconds (adjustable) and instantly when you change symbol or timeframe.
+- **Fully customisable**: colours, line styles and widths, text size, gap opacity, how many gaps, ages and timings, from a settings panel where every option is explained.
+- **Locked drawings**: the rays and boxes cannot be moved by accident, and they stay out of *Undo* and of your saved layout.
 - **Self-cleaning**: completed and invalidated setups disappear on their own.
 - **Key levels**: previous day high and low (**PDH / PDL**) and the opening gaps **NDOG / NWOG** as yellow boxes, each with its own switch.
 - **Clear visuals**: one line colour per timeframe; label in green (bullish) or red (bearish); dashed while C2 is still open.
@@ -106,28 +108,25 @@ The chart's own timeframe uses the colour of the list when it is in it, and indi
 | Level | How it looks | What it is |
 |---|---|---|
 | **PDH / PDL** | Orange rays from the start of the previous day | High and low of the previous CME trading day (18:00–17:00 New York, the same day as Tradesea's daily candle). They update when the new day starts. |
-| **NDOG** | Transparent yellow box, extended to the right | *New Day Opening Gap*: from the close before the daily break (17:00 New York) to the open of the next session (18:00). |
-| **NWOG** | Transparent yellow box, extended to the right | *New Week Opening Gap*: from Friday's close (17:00 New York) to Sunday's open (18:00). |
+| **NDOG** | Translucent yellow box without border, extended to the right | *New Day Opening Gap*: from the close before the daily break (17:00 New York) to the open of the next session (18:00). |
+| **NWOG** | Translucent amber box without border, extended to the right | *New Week Opening Gap*: from Friday's close (17:00 New York) to Sunday's open (18:00). |
 
 Gaps where the market opened at the same price as it closed are skipped. Your own drawings are never touched, even if you label them "PDH" or "NDOG": the script marks its own with an invisible character.
 
 ### Settings
 
-| Setting | Default | Description |
-|---|---|---|
-| Chart's timeframe | Always | The setups of each chart's own timeframe are always drawn, whatever it is |
-| Extra timeframes | None | Ranges of other timeframes (15m to M) drawn on top; *From … to …* ticks a whole range at once, *None* clears them |
-| Active (C2 closed) | On | Setups whose C2 has closed and whose target has not been reached |
-| Forming (C2 still open) | On | Setups where the current candle is sweeping C1 (may still fail) |
-| 50% level | Off | Adds a dotted ray at the middle of C1, the usual first target |
-| Invalidate when a candle closes outside the range | On | Removes a setup once a later candle closes beyond C1 on the swept side |
-| Invalidate when price goes beyond C2's wick | Off | Stricter: removes a setup as soon as any later candle trades beyond C2's sweep, even if it closes back inside |
-| Max. age | 30 bars | Ignores setups whose C2 is older than this, per timeframe |
-| PDH / PDL | On | Previous day high and low |
-| NDOG · last | On · 3 | New Day Opening Gaps and how many of the latest to show (1–20) |
-| NWOG · last | On · 2 | New Week Opening Gaps and how many of the latest to show (1–8) |
+Open them with ⚙ on the badge. Every option has a short explanation under its name, and everything is saved in your browser.
 
-Settings are stored in your browser and survive reloads.
+| Section | What you can set |
+|---|---|
+| **CRT ranges** | Show confirmed ranges and/or ranges in progress, the midpoint (50 %), the maximum age (in candles), and when a range is removed: on a close outside the range (on) and/or as soon as price goes beyond C2 (off). |
+| **Timeframes** | Extra timeframes to draw on top of the chart's own, by ticking them or with *From … to …*, and the line colour of each one, plus the colour for chart timeframes outside the list (2D, 10H…). |
+| **Appearance of the ranges** | Bullish and bearish label colours; line style for confirmed ranges, ranges in progress and the midpoint (solid, dashed, dotted); line width; text size. |
+| **PDH / PDL** | Show them; colour, line style and width. |
+| **Opening gaps** | For NDOG and NWOG separately: show them, how many recent ones, fill colour and fill opacity. For both: extend to the right (or keep each box to its own day or week), labels and label colour. |
+| **General** | Lock drawings (on: they cannot be moved by accident) and how often the script recalculates (5–300 seconds, 15 by default). |
+
+At the bottom, *Move the badge back to its place* and *Restore all defaults*.
 
 ## Detection rules
 
@@ -153,14 +152,14 @@ The chart's timeframe uses the very candles the chart draws, so they always matc
 | No badge appears | Check that the user scripts switch (or *Developer mode* before version 138) is on, with the [name for your language](#name-of-the-switch-in-each-language) (step 2), and that the script is enabled in the manager. Reload the page. |
 | Red dot | Hover over the badge to read the error. If Tradesea changed its platform, update the script or [open an issue](https://github.com/xavieraijon/aijon-labs/issues). |
 | Too many rays | Remove the extra timeframes (⚙ → *None*) or lower *Max. age*. |
-| Badge is off-screen | ⚙ → *Reset position*, or resize the window. |
+| Badge is off-screen | ⚙ → *Move the badge back to its place*, or resize the window. |
 
 ## Limitations
 
 - On tick, range or other non-time charts, the latest candle is always treated as still forming.
 - The chart's timeframe looks back as far as the candles the chart has loaded. Extra timeframes look back about 10 trading days (15m/30m), 6 weeks (hourly) and 3 years (D/W/M), more than enough for the default *Max. age* of 30 bars.
 - Tradesea has no public API for add-ons. The script uses the chart's internal interface, so a platform update can break it until a new version is released.
-- Rays are regular chart drawings. If you save your layout, Tradesea may keep a snapshot of them; the script cleans and redraws its own rays on load.
+- The script's drawings are not saved in your layout: after a reload they reappear as soon as the script runs.
 
 ## Privacy and security
 
