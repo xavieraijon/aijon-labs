@@ -530,7 +530,7 @@
   function clearChart(chart) {
     let shapes = [];
     try { shapes = chart.getAllShapes(); } catch (e) { return; }
-    for (const s of shapes) if (isOurShape(chart, s)) { try { chart.removeEntity(s.id); } catch (e) { /* already gone */ } }
+    for (const s of shapes) if (isOurShape(chart, s)) { try { chart.removeEntity(s.id, { disableUndo: true }); } catch (e) { /* already gone */ } }
   }
 
   async function drawChart(chart, idx, items, levels, ticker, resolution) {
