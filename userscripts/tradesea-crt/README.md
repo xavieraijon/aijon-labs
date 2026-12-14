@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-1.7.0-2962FF">
+  <img alt="version" src="https://img.shields.io/badge/version-1.8.0-2962FF">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-089981">
   <img alt="Tampermonkey" src="https://img.shields.io/badge/Tampermonkey-supported-00485B">
   <img alt="Violentmonkey" src="https://img.shields.io/badge/Violentmonkey-supported-1E88E5">
@@ -121,6 +121,7 @@ Gaps where the market opened at the same price as it closed are skipped. Your ow
 | Forming (C2 still open) | On | Setups where the current candle is sweeping C1 (may still fail) |
 | 50% level | Off | Adds a dotted ray at the middle of C1, the usual first target |
 | Invalidate when a candle closes outside the range | On | Removes a setup once a later candle closes beyond C1 on the swept side |
+| Invalidate when price goes beyond C2's wick | Off | Stricter: removes a setup as soon as any later candle trades beyond C2's sweep, even if it closes back inside |
 | Max. age | 30 bars | Ignores setups whose C2 is older than this, per timeframe |
 | PDH / PDL | On | Previous day high and low |
 | NDOG · last | On · 3 | New Day Opening Gaps and how many of the latest to show (1–20) |
@@ -130,15 +131,18 @@ Settings are stored in your browser and survive reloads.
 
 ## Detection rules
 
-For every pair of consecutive candles, **C1** (range) and **C2**:
+**C1** is the range candle. It does not need to be the candle right before the sweep: candles that stay inside its range (inside bars) do not break it. **C2** is the first candle after C1 that leaves that range.
 
 1. **Setup**: C2 trades beyond **exactly one** extreme of C1 (a liquidity sweep) and closes back **inside** C1's range.
    Sweep of the low → **Bullish** (target: C1 High). Sweep of the high → **Bearish** (target: C1 Low).
 2. **Completed**: price reaches the opposite extreme of C1. The setup is removed.
 3. **Invalidated**: the setup is removed if
-   - price trades beyond C2's sweep wick, or
-   - *(optional, on by default)* a later candle **closes** outside C1 on the swept side.
-4. Candles that sweep both extremes, or neither, are ignored.
+   - *(optional, on by default)* a later candle **closes** outside C1 on the swept side, or
+   - *(optional, off by default)* price trades beyond C2's sweep wick.
+4. A later candle that sweeps the same extreme again and closes back inside does **not** cancel the setup: it is a second sweep of the same liquidity.
+5. If C2 sweeps both extremes, or closes outside C1, there is no setup for that C1.
+
+Example (MNQ 4H): a large candle sets the range, the next one stays inside it, then a bearish candle sweeps the high and closes inside, and a second one sweeps it again higher and also closes inside. That is one bearish setup, with the large candle as C1.
 
 The chart's timeframe uses the very candles the chart draws, so they always match. Extra timeframes are built from the data feed: intraday ones from 15-minute or 1-hour candles aligned to the CME Globex session (18:00 New York), D and W from Tradesea's own trading-session candles, and M from the daily ones.
 
