@@ -777,7 +777,7 @@
       input.colour { width: 30px; height: 26px; padding: 2px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; flex: none; }
       .opa { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
       .opa input { width: 100%; min-width: 60px; accent-color: #2962FF; }
-      .opa output { width: 36px; text-align: right; color: #57606a; font-size: 12px; font-variant-numeric: tabular-nums; }
+      .opa output { width: 40px; flex: none; white-space: nowrap; text-align: right; color: #57606a; font-size: 12px; font-variant-numeric: tabular-nums; }
       .field { display: inline-flex; align-items: center; gap: 6px; color: #57606a; font-size: 12px; }
       .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
       .trio .field { flex-direction: column; align-items: stretch; gap: 3px; }
@@ -789,7 +789,8 @@
       .tf { display: flex; align-items: center; gap: 5px; padding: 3px 5px; border: 1px solid #eaeef2; border-radius: 6px; cursor: pointer; }
       .tf .tfname { flex: 1; font-variant-numeric: tabular-nums; }
       .tf input.colour { width: 24px; height: 20px; padding: 1px; }
-      .gtable { display: grid; grid-template-columns: 50px 46px 64px 40px 1fr; align-items: center; gap: 8px 8px; padding: 6px 0 8px; }
+      .gtable { display: grid; grid-template-columns: 48px 44px 56px 36px 1fr; align-items: center; gap: 8px 8px; padding: 6px 0 8px; }
+      .gtable input[type=number] { width: 52px; }
       .gh { font-size: 11.5px; color: #6e7781; }
       .gname { font-weight: 600; }
 
