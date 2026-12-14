@@ -115,18 +115,18 @@ Gaps where the market opened at the same price as it closed are skipped. Your ow
 
 ### Settings
 
-Open them with ⚙ on the badge. Every option has a short explanation under its name, and everything is saved in your browser.
+Open them with ⚙ on the badge: a side panel opens on the right edge of the screen, so you can see the chart change as you adjust it (the ⇄ button moves it to the left). Sections fold and remember whether you left them open, options that need one carry a one-line explanation, and everything is saved in your browser.
 
 | Section | What you can set |
 |---|---|
 | **CRT ranges** | Show confirmed ranges and/or ranges in progress, the midpoint (50 %), the maximum age (in candles), and when a range is removed: on a close outside the range (on) and/or as soon as price goes beyond C2 (off). |
 | **Timeframes** | Extra timeframes to draw on top of the chart's own, by ticking them or with *From … to …*, and the line colour of each one, plus the colour for chart timeframes outside the list (2D, 10H…). |
 | **Appearance of the ranges** | Bullish and bearish label colours; line style for confirmed ranges, ranges in progress and the midpoint (solid, dashed, dotted); line width; text size. |
-| **PDH / PDL** | Show them; colour, line style and width. |
-| **Opening gaps** | For NDOG and NWOG separately: show them, how many recent ones, fill colour and fill opacity. For both: extend to the right (or keep each box to its own day or week), labels and label colour. |
+| **Previous day high / low** | Show them; colour, line style and width. |
+| **Opening gaps** | A small table for NDOG and NWOG: show, how many recent ones, fill colour and opacity. For both: extend to the right (or keep each box to its own day or week), labels and label colour. |
 | **General** | Lock drawings (on: they cannot be moved by accident) and how often the script recalculates (5–300 seconds, 15 by default). |
 
-At the bottom, *Move the badge back to its place* and *Restore all defaults*.
+At the bottom, *Reset badge position* and *Restore defaults*.
 
 ## Detection rules
 
@@ -152,7 +152,7 @@ The chart's timeframe uses the very candles the chart draws, so they always matc
 | No badge appears | Check that the user scripts switch (or *Developer mode* before version 138) is on, with the [name for your language](#name-of-the-switch-in-each-language) (step 2), and that the script is enabled in the manager. Reload the page. |
 | Red dot | Hover over the badge to read the error. If Tradesea changed its platform, update the script or [open an issue](https://github.com/xavieraijon/aijon-labs/issues). |
 | Too many rays | Remove the extra timeframes (⚙ → *None*) or lower *Max. age*. |
-| Badge is off-screen | ⚙ → *Move the badge back to its place*, or resize the window. |
+| Badge is off-screen | ⚙ → *Reset badge position*, or resize the window. |
 
 ## Limitations
 

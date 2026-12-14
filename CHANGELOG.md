@@ -11,9 +11,10 @@ Userscript for Tradesea (installed with Tampermonkey or Violentmonkey, not throu
 ### 1.9.0 — 2026-12-14
 
 #### Changed
-- New settings panel: wider, scrollable, organised in sections (CRT ranges, timeframes, appearance, PDH/PDL,
-  opening gaps, general), with a clear name and an explanation for every option, and switches instead of
-  checkboxes.
+- Settings move to a full-height side panel (right edge, or left with ⇄) so the chart stays visible while you
+  adjust it. Folding sections that remember their state (CRT ranges, timeframes, appearance, PDH/PDL, opening
+  gaps, general), switches, a one-line explanation where an option needs one, and related controls grouped on
+  the same row (line styles side by side, a small table for NDOG/NWOG).
 - NDOG/NWOG boxes are more translucent (12 % by default) and have no border; NWOG uses amber to tell them apart.
 - The script's drawings no longer go into *Undo* nor into the saved layout.
 

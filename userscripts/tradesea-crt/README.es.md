@@ -115,18 +115,18 @@ Se omiten los gaps en los que el mercado abrió al mismo precio al que cerró. T
 
 ### Ajustes
 
-Se abren con ⚙ en la pastilla. Cada opción lleva debajo una explicación breve, y todo se guarda en el navegador.
+Se abren con ⚙ en la pastilla: aparece un panel lateral en el borde derecho de la pantalla, así que ves cómo cambia el gráfico mientras ajustas (el botón ⇄ lo pasa a la izquierda). Las secciones se pliegan y recuerdan si las dejaste abiertas, las opciones que lo necesitan llevan una explicación de una línea, y todo se guarda en el navegador.
 
 | Sección | Qué puedes ajustar |
 |---|---|
 | **Rangos CRT** | Mostrar los rangos confirmados y/o los que están en formación, el punto medio (50 %), la antigüedad máxima (en velas) y cuándo se retira un rango: al cerrar una vela fuera del rango (activado) y/o en cuanto el precio supera la C2 (desactivado). |
 | **Temporalidades** | Temporalidades extra que se dibujan encima de la del gráfico, marcándolas o con *Desde … hasta …*, y el color de línea de cada una, más el color para temporalidades del gráfico que no están en la lista (2D, 10H…). |
 | **Aspecto de los rangos** | Colores del texto alcista y bajista; estilo de línea de los rangos confirmados, en formación y del punto medio (continua, discontinua, punteada); grosor de línea; tamaño del texto. |
-| **PDH / PDL** | Mostrarlos; color, estilo y grosor de línea. |
-| **Gaps de apertura** | Para NDOG y NWOG por separado: mostrarlos, cuántos de los más recientes, color y opacidad del relleno. Para ambos: extenderlos hacia la derecha (o limitar cada caja a su día o su semana), etiquetas y su color. |
+| **Máximo y mínimo del día anterior** | Mostrarlos; color, estilo y grosor de línea. |
+| **Gaps de apertura** | Una pequeña tabla para NDOG y NWOG: mostrar, cuántos de los más recientes, color y opacidad del relleno. Para ambos: extenderlos hacia la derecha (o limitar cada caja a su día o su semana), etiquetas y su color. |
 | **General** | Bloquear los dibujos (activado: no se pueden mover sin querer) y cada cuánto recalcula el script (de 5 a 300 segundos; 15 por defecto). |
 
-Abajo están *Recolocar la pastilla* y *Restaurar todos los valores*.
+Abajo están *Recolocar la pastilla* y *Restaurar valores*.
 
 ## Reglas de detección
 
