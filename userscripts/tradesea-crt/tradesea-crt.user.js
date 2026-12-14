@@ -2,7 +2,7 @@
 // @name            Tradesea CRT · Candle Range Theory
 // @name:es         Tradesea CRT · Candle Range Theory
 // @namespace       https://github.com/xavieraijon/aijon-labs
-// @version         1.7.0
+// @version         1.8.0
 // @description     Draws Candle Range Theory (CRT) setups as Horizontal Rays on Tradesea charts, on whatever timeframe each chart shows (2D, 10H, 33D…), plus PDH/PDL and NDOG/NWOG opening gaps.
 // @description:es  Dibuja los setups de Candle Range Theory (CRT) como Horizontal Rays en los gráficos de Tradesea, en la temporalidad que tenga cada gráfico (2D, 10H, 33D…), además del PDH/PDL y los gaps de apertura NDOG/NWOG.
 // @author          AijonLabs
@@ -96,7 +96,7 @@
       secTf: 'Timeframes', chartTf: 'The chart’s own timeframe, always (any: 2D, 10H, 33D…)',
       extra: 'Also add ranges from:', from: 'From', to: 'to', none: 'None',
       secShow: 'Show', showActive: 'Active (C2 closed)', showForming: 'Forming (C2 still open)', showMid: '50% level',
-      secValid: 'Validity', invClose: 'Invalidate when a candle closes outside the range',
+      secValid: 'Validity', invClose: 'Invalidate when a candle closes outside the range', invWick: 'Invalidate when price goes beyond C2’s wick',
       maxAge: 'Max. age', bars: 'bars', resetPos: 'Reset position', resetAll: 'Restore defaults',
       secLevels: 'Levels', pd: 'PDH / PDL (previous day)', ndog: 'NDOG · last', nwog: 'NWOG · last',
     },
@@ -107,12 +107,12 @@
       secTf: 'Temporalidades', chartTf: 'La del propio gráfico, siempre (cualquiera: 2D, 10H, 33D…)',
       extra: 'Añadir también rangos de:', from: 'Desde', to: 'hasta', none: 'Ninguna',
       secShow: 'Mostrar', showActive: 'Activos (C2 cerrada)', showForming: 'En formación (C2 abierta)', showMid: 'Nivel 50 %',
-      secValid: 'Validez', invClose: 'Invalidar si una vela cierra fuera del rango',
+      secValid: 'Validez', invClose: 'Invalidar si una vela cierra fuera del rango', invWick: 'Invalidar si el precio supera la mecha de la C2',
       maxAge: 'Antigüedad máx.', bars: 'velas', resetPos: 'Restablecer posición', resetAll: 'Valores por defecto',
       secLevels: 'Niveles', pd: 'PDH / PDL (día anterior)', ndog: 'NDOG · últimos', nwog: 'NWOG · últimos',
     },
   };
-  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '1.7.0';
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '1.8.0';
   const T = STRINGS[(navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'];
 
   /* ───────────────────────── Settings (persisted) ───────────────────────── */
@@ -126,6 +126,7 @@
     showForming: true,        // C2 is the current (still open) candle
     showMid: false,           // 50% of C1's range
     invalidateOnClose: true,  // invalid once a later candle closes outside C1 on the swept side
+    invalidateOnWick: false,  // invalid once price goes beyond C2's sweep wick
     maxAgeBars: 30,           // ignore setups whose C2 is older than N bars of its timeframe
     showPD: true,             // previous day high / low (CME session 18:00–17:00 New York)
     showNDOG: true,           // new day opening gaps
@@ -343,30 +344,37 @@
   const buildBars = (tf, base) => (tf.period ? periodBars(base, tf.period) : aggregate(base, tf.min));
 
   /* ───────────────────────── CRT detection ─────────────────────────
-   * C1 = range candle, C2 = the next candle.
+   * C1 = range candle. Candles that stay inside C1's range (inside bars) do not break it.
+   * C2 = the first candle after C1 that leaves its range.
    * Setup:      C2 sweeps exactly one extreme of C1 and closes (or currently trades) back inside C1.
-   * Completed:  price reaches the opposite extreme of C1          → removed.
-   * Invalid:    price goes beyond C2's sweep wick                  → removed.
-   *             a later candle closes outside C1 on the swept side → removed (optional).
+   * Completed:  price reaches the opposite extreme of C1                       → removed.
+   * Invalid:    a later candle closes outside C1 on the swept side             → removed (optional, on).
+   *             price goes beyond C2's sweep wick                              → removed (optional, off).
+   * A later candle that sweeps the same extreme again and closes back inside keeps the setup alive.
    */
   function detect(bars, label, color, fromChart) {
     const out = [];
     const n = bars.length;
-    for (let i = Math.max(1, n - 1 - S.maxAgeBars); i < n; i++) {
-      const c1 = bars[i - 1], c2 = bars[i];
+    const oldestC2 = Math.max(1, n - 1 - S.maxAgeBars);
+    for (let j = 0; j < n - 1; j++) {
+      const c1 = bars[j];
+      let k = j + 1;
+      while (k < n && bars[k].h <= c1.h && bars[k].l >= c1.l) k++; // skip inside bars
+      if (k >= n || k < oldestC2) continue;                          // no C2 yet, or too old
+      const c2 = bars[k];
       const sweptH = c2.h > c1.h, sweptL = c2.l < c1.l;
-      if (sweptH === sweptL) continue;                    // none or both extremes swept
-      if (!(c2.c < c1.h && c2.c > c1.l)) continue;        // C2 must close (or trade) back inside
+      if (sweptH && sweptL) continue;                                // swept both extremes
+      if (!(c2.c < c1.h && c2.c > c1.l)) continue;                   // broke out instead of closing back inside
       const dir = sweptL ? 'bull' : 'bear';
       const forming = !c2.closed;
       if (forming ? !S.showForming : !S.showActive) continue;
       const target = dir === 'bull' ? c1.h : c1.l;
-      const inval = dir === 'bull' ? c2.l : c2.h;
       let alive = true;
-      for (let j = i + 1; j < n; j++) {
-        const x = bars[j];
-        if (dir === 'bull' ? (x.l < inval || x.h >= target) : (x.h > inval || x.l <= target)) { alive = false; break; }
+      for (let m = k + 1; m < n; m++) {
+        const x = bars[m];
+        if (dir === 'bull' ? x.h >= target : x.l <= target) { alive = false; break; }                          // completed
         if (S.invalidateOnClose && x.closed && (dir === 'bull' ? x.c < c1.l : x.c > c1.h)) { alive = false; break; }
+        if (S.invalidateOnWick && (dir === 'bull' ? x.l < c2.l : x.h > c2.h)) { alive = false; break; }
       }
       if (!alive) continue;
       out.push({ tf: label, color, dir, forming, fromChart, s: c1.s, high: c1.h, low: c1.l, mid: (c1.h + c1.l) / 2 });
@@ -635,6 +643,7 @@
       <div class="sec">
         <div class="sec-title">${T.secValid}</div>
         <label><input type="checkbox" class="invClose"> ${T.invClose}</label>
+        <label><input type="checkbox" class="invWick"> ${T.invWick}</label>
       </div>
       <div class="sec">
         <label>${T.maxAge} <input type="number" class="maxAge" min="1" max="200"> ${T.bars}</label>
@@ -665,6 +674,7 @@
     $('.showForming').checked = S.showForming;
     $('.showMid').checked = S.showMid;
     $('.invClose').checked = S.invalidateOnClose;
+    $('.invWick').checked = S.invalidateOnWick;
     $('.maxAge').value = S.maxAgeBars;
     $('.showPD').checked = S.showPD;
     $('.showNDOG').checked = S.showNDOG;
@@ -702,6 +712,7 @@
   $('.showForming').addEventListener('change', (e) => { S.showForming = e.target.checked; applyChange(); });
   $('.showMid').addEventListener('change', (e) => { S.showMid = e.target.checked; applyChange(); });
   $('.invClose').addEventListener('change', (e) => { S.invalidateOnClose = e.target.checked; applyChange(); });
+  $('.invWick').addEventListener('change', (e) => { S.invalidateOnWick = e.target.checked; applyChange(); });
   $('.maxAge').addEventListener('change', (e) => {
     S.maxAgeBars = Math.max(1, Math.min(200, parseInt(e.target.value, 10) || DEFAULTS.maxAgeBars));
     applyChange();
