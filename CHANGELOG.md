@@ -8,6 +8,21 @@ All notable changes to the plugins and userscripts of this repository. The forma
 
 Userscript for Tradesea (installed with Tampermonkey or Violentmonkey, not through Claude Code).
 
+### 1.7.0 — 2026-12-14
+
+#### Added
+- **PDH / PDL**: high and low of the previous CME trading day (18:00–17:00 New York), as orange rays from the
+  start of that day. On by default.
+- **NDOG / NWOG**: New Day and New Week Opening Gaps (close before the 17:00 break → 18:00 open; Friday close →
+  Sunday open), as transparent yellow boxes extended to the right. Each has its own switch and number of recent
+  gaps to show (defaults: 3 NDOG, 2 NWOG).
+- *Levels* section in the settings panel.
+
+#### Changed
+- The script recognises its PDH/PDL rays and gap boxes by an invisible marker, so drawings of your own with the
+  same names are never removed.
+- 1H history extended to about 10 weeks, so older NWOG are available.
+
 ### 1.6.0 — 2026-11-24
 
 #### Changed
